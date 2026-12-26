@@ -3,6 +3,12 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). The app shows its version in the bottom right corner.
 
+## [Unreleased]
+
+### Changed
+
+- New logo and app icon.
+
 ## [1.1.0] - 2026-12-26
 
 ### Added

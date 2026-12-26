@@ -1,6 +1,17 @@
+<div align="center">
+
+<img src="img/logo.svg" alt="" width="128">
+
 # Virtual Wheel
 
+[![version](https://img.shields.io/github/v/release/GustQueiroz/virtual-wheel?label=version&color=2563eb)](https://github.com/GustQueiroz/virtual-wheel/releases/latest)
+[![téléchargements](https://img.shields.io/github/downloads/GustQueiroz/virtual-wheel/total?label=t%C3%A9l%C3%A9chargements&color=ff7a1a)](https://github.com/GustQueiroz/virtual-wheel/releases)
+[![tests](https://img.shields.io/github/actions/workflow/status/GustQueiroz/virtual-wheel/tests.yml?branch=main&label=tests)](https://github.com/GustQueiroz/virtual-wheel/actions/workflows/tests.yml)
+[![licence](https://img.shields.io/github/license/GustQueiroz/virtual-wheel?label=licence&color=0f1b3d)](../LICENSE)
+
 [English](../README.md) · [Português](README.pt-BR.md) · [Español](README.es.md) · **Français**
+
+</div>
 
 Transformez votre volant, vos pédales et votre levier en H en manette Xbox virtuelle. Jouez au volant dans des
 jeux qui ne le prennent pas en charge, avec une courbe de direction réglable, une boîte manuelle simulée, la

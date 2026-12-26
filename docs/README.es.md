@@ -1,6 +1,17 @@
+<div align="center">
+
+<img src="img/logo.svg" alt="" width="128">
+
 # Virtual Wheel
 
+[![versión](https://img.shields.io/github/v/release/GustQueiroz/virtual-wheel?label=versi%C3%B3n&color=2563eb)](https://github.com/GustQueiroz/virtual-wheel/releases/latest)
+[![descargas](https://img.shields.io/github/downloads/GustQueiroz/virtual-wheel/total?label=descargas&color=ff7a1a)](https://github.com/GustQueiroz/virtual-wheel/releases)
+[![pruebas](https://img.shields.io/github/actions/workflow/status/GustQueiroz/virtual-wheel/tests.yml?branch=main&label=pruebas)](https://github.com/GustQueiroz/virtual-wheel/actions/workflows/tests.yml)
+[![licencia](https://img.shields.io/github/license/GustQueiroz/virtual-wheel?label=licencia&color=0f1b3d)](../LICENSE)
+
 [English](../README.md) · [Português](README.pt-BR.md) · **Español** · [Français](README.fr.md)
+
+</div>
 
 Convierte tu volante, los pedales y la palanca en H en un mando de Xbox virtual. Usa el volante en juegos que
 no lo admiten, con curva de dirección ajustable, cambio manual simulado, marcha en pantalla y perfiles para

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="titulo">
+  <title id="titulo">Virtual Wheel</title>
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <clipPath id="dentro"><circle cx="256" cy="256" r="172"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#fundo)"/>
+  <!-- O controle faz o papel dos raios do volante -->
+  <path clip-path="url(#dentro)" fill="#0f1b3d" d="M92 236C128 214 160 200 196 200C212 200 218 210 232 210H280C294 210 300 200 316 200C352 200 384 214 420 236L412 330C404 366 386 392 360 400C340 392 330 366 318 344C308 326 298 318 280 318H232C214 318 204 326 194 344C182 366 172 392 152 400C126 392 108 366 100 330Z"/>
+  <circle cx="256" cy="256" r="172" fill="none" stroke="#fff" stroke-width="44"/>
+  <!-- Marca do centro, como nos volantes de corrida -->
+  <path d="M226.1 86.6A172 172 0 0 1 285.9 86.6" fill="none" stroke="#ff7a1a" stroke-width="44"/>
+  <g id="botoes" fill="#fff">
+    <path d="M168 236h24v20h20v24h-20v20h-24v-20h-20v-24h20Z"/>
+    <circle cx="332" cy="236" r="13"/>
+    <circle cx="364" cy="268" r="13"/>
+    <circle cx="332" cy="300" r="13"/>
+    <circle cx="300" cy="268" r="13"/>
+  </g>
+</svg>
