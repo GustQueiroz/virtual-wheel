@@ -22,6 +22,8 @@ jobs:
           if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME, app v$version" }
       - run: python -m unittest -v
       - run: choco install innosetup --yes --no-progress
+      # construir.bat would use the newest Python on the machine, not the one the tests ran on
+      - run: python -m venv build\venv
       - run: empacotar\construir.bat
         shell: cmd
       - name: Create draft release
