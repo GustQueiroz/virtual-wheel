@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- New look: dark theme in the colors of the logo, on/off switches, and a steering wheel in the Drive tab
+  that turns along with yours. It also uses less processor than before.
+- The language list is now in the bottom left corner.
 - New logo and app icon.
 
 ## [1.1.0] - 2026-12-26

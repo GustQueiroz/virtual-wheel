@@ -10,6 +10,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
 import dispositivos as disp
+import tema
 import volantes
 from compartilhar import exportar, importar, limpar_nome
 from idiomas import IDIOMAS, ordinal, traduzir
@@ -19,7 +20,9 @@ from mapeamento import (BOTOES_XBOX, CONFIG_PADRAO, MAX_MARCHAS, MIN_MARCHAS, ca
 from motor import Motor
 from overlay import AMARELO, BRANCO, CANTOS, Overlay
 from overlay import VERMELHO as VERMELHO_CLARO
+from painel import Painel
 from presets import CHAVES, Presets, gravar_json, ler_json, liberar_botao, migrar
+from tema import AZUL, CINZA, FONTE, VERDE, VERMELHO
 from versao import VERSAO
 
 
@@ -41,7 +44,6 @@ ARQUIVO = pasta_dados() / "config.json"
 ARQUIVO_PRESETS = pasta_dados() / "presets.json"
 URL_DRIVER = "https://github.com/nefarius/ViGEmBus/releases/latest"
 PEDAIS = ("acelerador", "freio", "embreagem")
-VERDE, CINZA, VERMELHO, AZUL = "#1a7f37", "#6b7280", "#b42318", "#2563eb"
 
 
 def carregar_config():
@@ -66,6 +68,10 @@ class App(tk.Tk):
         self.resizable(False, False)
         if ICONE.exists():
             self.iconbitmap(default=str(ICONE))
+        self.withdraw()  # só aparece pronta, para a barra de título já nascer escura
+        tema.aplicar(self)
+        self._logo = tema.logo(ICONE, 48)
+        self._na_tela = {}
         self.cfg = motor.cfg if motor else carregar_config()
         self.motor = motor or Motor(self.cfg)
         self.presets = Presets(ARQUIVO_PRESETS)
@@ -75,6 +81,9 @@ class App(tk.Tk):
         self._nome_em_cache = "", ""
         self._mostrar_ate = 0.0  # o overlay aparece um pouco ao ser ligado, para ver onde fica
         self._montar_tela()
+        self.update_idletasks()
+        disp.barra_escura(self.winfo_id())
+        self.deiconify()
         self._cambio_salvo = self.cfg["cambio_manual"]
         self.protocol("WM_DELETE_WINDOW", self.fechar)
         self.motor.iniciar()
@@ -97,87 +106,83 @@ class App(tk.Tk):
 
     def _montar_tela(self):
         self.b_botoes = {}
+        self._na_tela.clear()
         self._barra_presets()
-        ttk.Label(self, text=f"v{VERSAO}", foreground=CINZA).pack(
-            side="bottom", anchor="e", padx=12, pady=(0, 6))
+        self._rodape()
         self.abas = abas = ttk.Notebook(self)
-        abas.pack(fill="both", expand=True, padx=10, pady=(10, 4))
+        abas.pack(fill="both", expand=True, padx=14, pady=(8, 0))
         self._aba_dirigir(abas)
         self._aba_ajustes(abas)
         self._aba_cambio(abas)
         self._aba_botoes(abas)
         self._mostrar_botoes()
 
-    def _barra_presets(self):
+    def _rodape(self):
         f = ttk.Frame(self)
-        f.pack(fill="x", padx=12, pady=(10, 0))
-        ttk.Label(f, text=self.t("preset")).pack(side="left")
-        self.c_preset = ttk.Combobox(f, state="readonly", width=34)
-        self.c_preset.pack(side="left", padx=6)
-        self.c_preset.bind("<<ComboboxSelected>>", lambda _e: self._trocar_preset())
-        for chave, acao in (("salvar", self._salvar_preset), ("salvar_como", self._salvar_como),
-                            ("apagar", self._apagar_preset)):
-            texto = self.t(chave)
-            ttk.Button(f, text=texto, command=acao,
-                       width=len(texto) + 1).pack(side="left", padx=(0, 4))
-        f = ttk.Frame(self)
-        f.pack(fill="x", padx=12, pady=(6, 0))
-        for chave, acao in (("importar", self._importar_preset), ("exportar", self._exportar_preset)):
-            ttk.Button(f, text=self.t(chave), command=acao).pack(side="left", padx=(0, 4))
-        self.l_preset = ttk.Label(f, foreground=CINZA)
-        self.l_preset.pack(side="left", padx=4)
+        f.pack(side="bottom", fill="x", padx=14, pady=(0, 12))
         nomes = list(IDIOMAS.values())
         self.c_idioma = ttk.Combobox(f, state="readonly", width=11, values=nomes)
         self.c_idioma.set(IDIOMAS[self.cfg["idioma"]])
-        self.c_idioma.pack(side="right")
+        self.c_idioma.pack(side="left")
         self.c_idioma.bind("<<ComboboxSelected>>", lambda _e: self._mudar(
             "idioma", list(IDIOMAS)[nomes.index(self.c_idioma.get())]))
+        ttk.Label(f, text=f"v{VERSAO}", foreground=CINZA).pack(side="right")
+
+    def _barra_presets(self):
+        topo = ttk.Frame(self)
+        topo.pack(fill="x", padx=14, pady=(14, 0))
+        if self._logo:
+            ttk.Label(topo, image=self._logo).pack(side="left", padx=(0, 12))
+        f = ttk.Frame(topo)
+        f.pack(fill="x")
+        ttk.Label(f, text=self.t("preset")).pack(side="left")
+        self.c_preset = ttk.Combobox(f, state="readonly", height=14)
+        self.c_preset.pack(side="left", padx=(8, 0), fill="x", expand=True)
+        self.c_preset.bind("<<ComboboxSelected>>", lambda _e: self._trocar_preset())
+        f = ttk.Frame(topo)
+        f.pack(fill="x", pady=(6, 0))
+        for chave, acao in (("salvar", self._salvar_preset), ("salvar_como", self._salvar_como),
+                            ("apagar", self._apagar_preset), ("importar", self._importar_preset),
+                            ("exportar", self._exportar_preset)):
+            ttk.Button(f, text=self.t(chave), command=acao).pack(side="left", padx=(0, 4))
+        self.l_preset = ttk.Label(self, foreground=CINZA)
+        self.l_preset.pack(anchor="w", padx=(74 if self._logo else 14, 14), pady=(4, 0))
         self._mostrar_presets()
 
     def _aba_dirigir(self, abas):
-        f = ttk.Frame(abas, padding=12)
+        f = ttk.Frame(abas, padding=(0, 10))
         abas.add(f, text=self.t("aba_dirigir"))
-        self.l_volante = tk.Label(f, anchor="w", font=("Segoe UI", 10))
-        self.l_driver = tk.Label(f, anchor="w", font=("Segoe UI", 10))
-        self.l_controle = tk.Label(f, anchor="w", font=("Segoe UI", 10))
+        self.l_volante = tk.Label(f, anchor="w", font=(FONTE, 10))
+        self.l_driver = tk.Label(f, anchor="w", font=(FONTE, 10))
+        self.l_controle = tk.Label(f, anchor="w", font=(FONTE, 10))
         for rotulo in (self.l_volante, self.l_driver, self.l_controle):
             rotulo.pack(fill="x")
         self.b_driver = ttk.Button(f, text=self.t("abrir_driver"),
                                    command=lambda: webbrowser.open(URL_DRIVER))
-        self.b_modo = tk.Button(f, font=("Segoe UI", 14, "bold"), height=2, relief="flat",
-                                fg="white", activeforeground="white", command=self._alternar)
-        self.b_modo.pack(fill="x", pady=(10, 4))
+        self.b_modo = ttk.Button(f, command=self._alternar)
+        self.b_modo.pack(fill="x", pady=(12, 6))
         self.l_atalho = ttk.Label(f, foreground=CINZA)
         self.l_atalho.pack()
         self.l_cambio = ttk.Label(f, foreground=CINZA)
         self.l_cambio.pack()
 
-        painel = ttk.Frame(f)
-        painel.pack(fill="x", pady=(12, 0))
-        self.barras, self.b_calibrar = {}, {}
-        ttk.Label(painel, text=self.t("volante")).grid(row=0, column=0, sticky="w")
-        self.barras["volante"] = self._barra(painel, 0)
-        ttk.Button(painel, text=self.t("marcar_centro"), width=16,
-                   command=self._centralizar).grid(row=0, column=2)
-        for n, chave in enumerate(PEDAIS, 1):
-            ttk.Label(painel, text=self.t(chave)).grid(row=n, column=0, sticky="w")
-            self.barras[chave] = self._barra(painel, n)
-            self.b_calibrar[chave] = ttk.Button(painel, width=16,
-                                                command=lambda c=chave: self._calibrar(c))
-            self.b_calibrar[chave].grid(row=n, column=2)
-        self.l_aviso = tk.Label(f, justify="left", anchor="w", wraplength=440, height=3,
-                                font=("Segoe UI", 9))
-        self.l_aviso.pack(fill="x", pady=(10, 0))
-
-    @staticmethod
-    def _barra(pai, linha):
-        c = tk.Canvas(pai, width=230, height=18, bg="#e5e7eb", highlightthickness=0)
-        c.grid(row=linha, column=1, padx=10, pady=4)
-        c.create_rectangle(0, 0, 0, 18, fill=AZUL, width=0, tags="nivel")
-        return c
+        quadro = ttk.Frame(f)
+        quadro.pack(pady=(12, 0))
+        self.painel = Painel(quadro, {p: self.t(p) for p in PEDAIS})
+        self.painel.grid(row=0, column=0, columnspan=4)
+        for coluna, largura in enumerate(Painel.COLUNAS):
+            quadro.columnconfigure(coluna, minsize=largura)
+        ttk.Button(quadro, text=self.t("marcar_centro"), command=self._centralizar).grid(
+            row=1, column=0, pady=(8, 0))
+        self.b_calibrar = {}
+        for coluna, chave in enumerate(PEDAIS, 1):
+            b = self.b_calibrar[chave] = ttk.Button(quadro, command=lambda c=chave: self._calibrar(c))
+            b.grid(row=1, column=coluna, sticky="ew", padx=3, pady=(8, 0))
+        self.l_aviso = tk.Label(f, justify="left", anchor="nw", wraplength=500, height=3, font=(FONTE, 9))
+        self.l_aviso.pack(fill="x", pady=(12, 0))
 
     def _aba_ajustes(self, abas):
-        f = ttk.Frame(abas, padding=12)
+        f = ttk.Frame(abas, padding=(0, 10))
         abas.add(f, text=self.t("aba_ajustes"))
         linha = ttk.Frame(f)
         linha.pack(fill="x", pady=(0, 10))
@@ -241,7 +246,7 @@ class App(tk.Tk):
         ttk.Label(pai, text=self.t(f"{chave}_dica"), foreground=CINZA).pack(anchor="w", pady=(0, 8))
 
     def _aba_cambio(self, abas):
-        f = ttk.Frame(abas, padding=12)
+        f = ttk.Frame(abas, padding=(0, 10))
         abas.add(f, text=self.t("aba_cambio"))
         self.v_cambio = tk.BooleanVar(value=self.cfg["cambio_manual"])
         ttk.Checkbutton(f, text=self.t("cambio_manual"), variable=self.v_cambio,
@@ -261,9 +266,9 @@ class App(tk.Tk):
         self.c_num.pack(side="left", padx=8)
         self.c_num.bind("<<ComboboxSelected>>",
                         lambda _e: self._mudar("num_marchas", int(self.c_num.get())))
-        self.l_marcha = tk.Label(f, font=("Segoe UI", 14, "bold"), anchor="w")
+        self.l_marcha = tk.Label(f, font=(FONTE, 14, "bold"), anchor="w")
         self.l_marcha.pack(fill="x", pady=(6, 0))
-        self.l_embreagem = tk.Label(f, font=("Segoe UI", 9), anchor="w")
+        self.l_embreagem = tk.Label(f, font=(FONTE, 9), anchor="w")
         self.l_embreagem.pack(fill="x", pady=(0, 8))
 
         tabela = ttk.Frame(f)
@@ -276,7 +281,7 @@ class App(tk.Tk):
                 row=i + 1, column=0, sticky="w", padx=(0, 12))
             self._botao_aprender(tabela, f"posicao {i}", i + 1, 1)
             self._limite(tabela, i)
-        ttk.Label(f, foreground=CINZA, wraplength=440, justify="left",
+        ttk.Label(f, foreground=CINZA, wraplength=505, justify="left",
                   text=self.t("cambio_dica")).pack(anchor="w", pady=10)
 
         self._ajuste(f, "tempo_neutro", 0.3, 3.0, 0.1, "{:.1f} s")
@@ -299,7 +304,7 @@ class App(tk.Tk):
             valor.config(text=f"{v}%")
             valores[i] = v
 
-        escala = ttk.Scale(quadro, from_=5, to=100, length=150, value=valores[i],
+        escala = ttk.Scale(quadro, from_=5, to=100, length=230, value=valores[i],
                            command=mudou)
         escala.pack(side="left", padx=(0, 6))
         valor.pack(side="left")
@@ -313,7 +318,7 @@ class App(tk.Tk):
         self.b_botoes[nome] = b
 
     def _aba_botoes(self, abas):
-        f = ttk.Frame(abas, padding=12)
+        f = ttk.Frame(abas, padding=(0, 10))
         abas.add(f, text=self.t("aba_botoes"))
         self.l_apertado = ttk.Label(f)
         self.l_apertado.grid(row=0, column=0, columnspan=6, sticky="w", pady=(0, 8))
@@ -323,7 +328,7 @@ class App(tk.Tk):
             rotulo = self.t("liga_volante") if nome == "(alternar)" else self._nome_botao(nome)
             ttk.Label(f, text=rotulo).grid(row=linha, column=coluna, sticky="w", padx=(0, 8))
             self._botao_aprender(f, nome, linha, coluna + 1)
-        ttk.Label(f, foreground=CINZA, wraplength=440,
+        ttk.Label(f, foreground=CINZA, wraplength=505,
                   text=self.t("botoes_dica")).grid(
             row=20, column=0, columnspan=6, sticky="w", pady=8)
 
@@ -527,7 +532,8 @@ class App(tk.Tk):
             i = onde.get(chave) if isinstance(onde, dict) else onde[chave]
             espera = "engate_agora" if nome.startswith("posicao ") else "aperte_agora"
             b.config(text=self.t(espera) if nome == self.aprendendo
-                     else "-" if i is None else self.t("botao", n=i + 1))
+                     else "-" if i is None else self.t("botao", n=i + 1),
+                     style="Aprendendo.TButton" if nome == self.aprendendo else "TButton")
 
     # ------------------------------------------------------------ atualização
 
@@ -582,21 +588,21 @@ class App(tk.Tk):
         else:
             self._estado(self.l_controle, "fisico_ok", VERDE)
 
-        cor = VERDE if m.ligado else CINZA
-        self.b_modo.config(text=self.t("ligado" if m.ligado else "desligado"),
-                           bg=cor, activebackground=cor)
+        self._por(self.b_modo, text=self.t("ligado" if m.ligado else "desligado"),
+                  style="Ligado.TButton" if m.ligado else "Desligado.TButton")
         tecla, botao = self.cfg["tecla_alternar"], self.cfg["botao_alternar"]
         opcoes = [self.t("atalho_tecla", tecla=tecla)] if tecla else []
         if botao is not None:
             opcoes.append(self.t("atalho_botao", n=botao + 1))
-        self.l_atalho.config(text=self.t("atalho", opcoes=self.t("ou").join(opcoes) or self.t("nenhum")))
+        self._por(self.l_atalho,
+                  text=self.t("atalho", opcoes=self.t("ou").join(opcoes) or self.t("nenhum")))
 
         self._mostrar_cambio(m.leitura)
         self._mostrar_overlay()
         ativo = self.cfg["preset_ativo"]
-        self.l_preset.config(text=self.t("nao_salvo") if self.presets.alterado(ativo, self.cfg)
-                             else "" if self.presets.do_volante_em_uso(ativo, self.cfg)
-                             else self.t("preset_outro_volante"))
+        self._por(self.l_preset, text=self.t("nao_salvo") if self.presets.alterado(ativo, self.cfg)
+                  else "" if self.presets.do_volante_em_uso(ativo, self.cfg)
+                  else self.t("preset_outro_volante"))
         self._desenhar(m.leitura)
         self._tratar_botoes()
         self.after(33, self._atualizar)
@@ -623,7 +629,13 @@ class App(tk.Tk):
             self.overlay.esconder()
 
     def _estado(self, rotulo, chave, cor, **valores):
-        rotulo.config(text="● " + self.t(chave, **valores), fg=cor)
+        self._por(rotulo, text="● " + self.t(chave, **valores), fg=cor)
+
+    def _por(self, controle, **opcoes):
+        """Só mexe no que mudou, porque a tela é conferida 30 vezes por segundo."""
+        if self._na_tela.get(controle) != opcoes:
+            self._na_tela[controle] = opcoes
+            controle.config(**opcoes)
 
     def _mostrar_cambio(self, leitura):
         manual = self.cfg["cambio_manual"]
@@ -641,14 +653,14 @@ class App(tk.Tk):
                                 limite=limite(self.cfg, marcha)), VERDE
         else:
             texto, cor = self.t("ponto_morto"), CINZA
-        self.l_marcha.config(text=texto, fg=cor)
+        self._por(self.l_marcha, text=texto, fg=cor)
         aviso, cor = (self.t("recusada_aviso"), VERMELHO) if recusada \
             else self._aviso_embreagem(leitura, marcha)
-        self.l_embreagem.config(text=aviso, fg=cor)
+        self._por(self.l_embreagem, text=aviso, fg=cor)
         tecla = self.cfg["tecla_cambio"]
-        self.l_cambio.config(
-            text=(self.t("cambio_estado", estado=texto) if manual else self.t("cambio_automatico"))
-            + (f" ({self.t('atalho_tecla', tecla=tecla)})" if tecla else ""))
+        self._por(self.l_cambio, text=(self.t("cambio_estado", estado=texto) if manual
+                                       else self.t("cambio_automatico"))
+                  + (f" ({self.t('atalho_tecla', tecla=tecla)})" if tecla else ""))
 
     def _aviso_embreagem(self, leitura, marcha):
         if self.cfg["cambio_manual"] and None in self.cfg["posicoes"][:self.cfg["num_marchas"]]:
@@ -669,15 +681,14 @@ class App(tk.Tk):
         return self.t("embreagem_pise", marcha=self._nome_marcha(alavanca)), VERMELHO
 
     def _desenhar(self, leitura):
-        x = (leitura.eixos["x"] - self.cfg["centro"]) / 32767 if leitura else 0
-        meio = 115
-        self.barras["volante"].coords("nivel", min(meio, meio + x * meio) - 1, 0,
-                                      max(meio, meio + x * meio) + 1, 18)
+        if self.painel.winfo_viewable():  # em outra aba ou minimizado, não gasta processador à toa
+            x = (leitura.eixos["x"] - self.cfg["centro"]) / 32767 if leitura else 0
+            self.painel.mostrar(x * self.cfg["graus_ghub"] / 2,
+                                {p: pressao(leitura, p, self.cfg) if leitura else 0 for p in PEDAIS},
+                                self.motor.ligado)
         for chave in PEDAIS:
-            v = pressao(leitura, chave, self.cfg) if leitura else 0
-            self.barras[chave].coords("nivel", 0, 0, v * 230, 18)
-            self.b_calibrar[chave].config(
-                text=self.t("recalibrar" if self.cfg["pedais"][chave] else "calibrar"))
+            self._por(self.b_calibrar[chave],
+                      text=self.t("recalibrar" if self.cfg["pedais"][chave] else "calibrar"))
 
     def _apertados(self):
         leitura = self.motor.leitura
@@ -686,7 +697,7 @@ class App(tk.Tk):
     def _tratar_botoes(self):
         apertados = self._apertados()
         nomes = ", ".join(self.t("botao", n=i + 1) for i in sorted(apertados))
-        self.l_apertado.config(text=self.t("apertado", botoes=nomes or self.t("nenhum")))
+        self._por(self.l_apertado, text=self.t("apertado", botoes=nomes or self.t("nenhum")))
         if self.aprendendo:
             # Só vale botão apertado agora: a marcha engatada conta como botão seguro o tempo todo.
             novos = apertados - self._ja_apertados

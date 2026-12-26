@@ -13,6 +13,7 @@ user32 = ctypes.WinDLL("user32")
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 setupapi = ctypes.WinDLL("setupapi", use_last_error=True)
 xinput = ctypes.WinDLL("xinput1_4")
+dwmapi = ctypes.WinDLL("dwmapi")
 
 
 # ---------------------------------------------------------------- volante
@@ -168,6 +169,14 @@ def tecla_apertada(nome):
 
 # ---------------------------------------------------------------- janelas
 
+def barra_escura(hwnd):
+    """Barra de título escura, para uma janela que ainda não apareceu.
+
+    Versões do Windows sem essa opção apenas ignoram o pedido.
+    """
+    dwmapi.DwmSetWindowAttribute(user32.GetAncestor(hwnd, 2), 20, ctypes.byref(w.BOOL(True)), 4)
+
+
 def ignorar_mouse(hwnd):
     """Deixa a janela sem foco, fora da barra de tarefas e com os cliques passando através dela."""
     raiz = user32.GetAncestor(hwnd, 2)
@@ -251,6 +260,7 @@ kernel32.CreateMutexW.argtypes = [w.LPVOID, w.BOOL, w.LPCWSTR]
 user32.GetAncestor.restype = w.HWND
 user32.GetAncestor.argtypes = [w.HWND, w.UINT]
 user32.GetWindowLongW.argtypes = [w.HWND, ctypes.c_int]
+dwmapi.DwmSetWindowAttribute.argtypes = [w.HWND, w.DWORD, w.LPVOID, w.DWORD]
 user32.SetWindowLongW.argtypes = [w.HWND, ctypes.c_int, w.LONG]
 kernel32.CreateFileW.restype = w.HANDLE
 kernel32.CreateFileW.argtypes = [w.LPCWSTR, w.DWORD, w.DWORD, w.LPVOID, w.DWORD, w.DWORD, w.HANDLE]

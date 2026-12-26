@@ -29,6 +29,8 @@ The code, comments and tests are in Portuguese. This table should get you starte
 | File | What it does |
 |---|---|
 | `app.py` | Window (tkinter) |
+| `tema.py` | Colors and look of the controls. Draws its own images, so there are no files to bundle |
+| `painel.py` | Steering wheel and pedals drawn in the Drive tab |
 | `motor.py` | Loop that reads the wheel about 200 times per second and updates the virtual controller |
 | `mapeamento.py` | All the driving logic: steering, pedals, gears. No hardware access, so it is easy to test |
 | `dispositivos.py` | Windows access: wheel (winmm), physical controller (XInput), virtual controller (ViGEmBus) |
