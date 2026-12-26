@@ -22,16 +22,18 @@ Cyberpunk 2077, Mafia, Saints Row and Just Cause. Walk around with mouse and key
 press one key when you get in a car, and drive with the wheel. Any game that accepts an Xbox controller should
 work.
 
-| Drive | Gearbox |
-|---|---|
-| ![Drive tab](docs/img/drive.en.png) | ![Gearbox tab](docs/img/gearbox.en.png) |
+| Drive | Gearbox | Settings |
+|---|---|---|
+| ![Drive tab](docs/img/drive.en.png) | ![Gearbox tab](docs/img/gearbox.en.png) | ![Settings tab](docs/img/settings.en.png) |
 
 ## Features
 
 - Analog steering, accelerator and brake, with adjustable rotation, dead zone and curve.
 - One key or wheel button turns the wheel on and off without leaving the game.
 - Manual gearbox with 2 to 7 gears, using your H-pattern shifter, with or without the clutch.
-- Gear indicator on top of the game, which you can turn off.
+- Overlay on top of the game with the gear and, if you want, the wheel, pedals and warning lights.
+- [Optional extras](#optional-features): custom curves, paddle shifting, cruise control, game vibration on the
+  wheel, wheel buttons as keyboard keys and more.
 - Ready-made presets for each wheel, plus your own, which you can share as files.
 - Resumes by itself if the wheel or controller is unplugged and plugged back in.
 - Combines your physical controller and the wheel into a single controller.
@@ -108,7 +110,31 @@ Each gear limits the accelerator. These are the defaults, and you can change the
 - **In reverse**, the pedals swap: the accelerator drives backwards and the brake slows you down.
 
 The current gear appears on top of the game: N is neutral, R is reverse, and red means the gear was refused.
-Turn it off or move it in the **Settings** tab. The game must be in borderless window mode.
+Turn it off or move it in the **Overlay** tab. The game must be in borderless window mode.
+
+## Optional features
+
+All of these start turned off. Until you change them, the wheel responds exactly as it would without them.
+
+| Tab | Option | What it does |
+|---|---|---|
+| Settings | Movement smoothing | Removes shaking and sudden jumps. The higher it is, the later the steering responds |
+| Settings | Backlash compensation | For wheels whose gears have some play, it responds sooner when you change direction |
+| Settings | Sensitivity to the left / right | Sets how fast each side turns |
+| Settings | Wheel center | Fine-tunes the center, sets how far still counts as straight, and adds a spring that pulls the wheel back |
+| Settings | Custom curves | Drag five points to shape the steering, accelerator, brake or clutch |
+| Gearbox | Progressive clutch | Engine power fades as you press the pedal, instead of being cut all at once |
+| Gearbox | Shift with the paddles | Replaces the shifter. The order is reverse, neutral, 1st, 2nd and so on |
+| Gearbox | Time taken by each shift | The car doesn't accelerate while the gear is changing |
+| Buttons | Wheel buttons can press keyboard keys | Up to six buttons, for games with actions that exist only on the keyboard |
+| Overlay | What to show | Animated wheel, angle, pedals, processing time, and lights for handbrake, refused gear and wheel on. Two themes, with size, opacity and position |
+| Extras | Turn the wheel on and off automatically | Pressing the accelerator or brake turns it on. Moving with W, A, S, D or the controller's stick turns it off |
+| Extras | Cruise control | Holds the accelerator where it is until you brake, press the clutch or press the button again |
+| Extras | Game vibration on the wheel | The wheel shakes when the game vibrates the controller |
+
+![Overlay in both themes](docs/img/overlay.png)
+
+The spring and the vibration need a wheel with force feedback. Start low and keep your hands on the wheel.
 
 ## Presets
 
@@ -124,15 +150,18 @@ Turn it off or move it in the **Settings** tab. The game must be in borderless w
 | I have to turn the wheel too much | Lower "Total rotation for full lock" |
 | The car is twitchy | Raise "Total rotation" or "Center smoothness" |
 | Slow to respond near the center | Raise "Compensate for the game's dead zone" |
-| The car pulls to one side | Straighten the wheel and click "Set center" in the Drive tab |
+| The car pulls to one side | Straighten the wheel and click "Set center" in the Drive tab. For small corrections, use "Center fine-tuning" |
+| The steering shakes on its own | Raise "Movement smoothing" a little |
 
 ## Limitations
 
-- **No force feedback.** The game thinks it is talking to a controller. To make the wheel return to the
-  center, look for the centering spring option in your wheel's software.
+- **No real force feedback.** The game thinks it is talking to a controller, so it only sends vibration, never
+  the feel of the road. The app can pass that vibration on and pull the wheel to the center.
 - **One USB device at a time.** Pedals or a shifter plugged into the PC with their own cable are not read yet,
   only those connected to the wheel. Only the first 32 buttons are read.
 - **Online games.** Anti-cheat systems may not accept virtual controllers. Use it online at your own risk.
+- **Keyboard keys.** If the game runs as administrator, Windows only lets the wheel buttons press keys when
+  Virtual Wheel does too.
 - **Double input.** If the game also detects your wheel directly, disable the wheel in the game's settings.
 
 ## How it works
@@ -147,8 +176,9 @@ flowchart LR
 ```
 
 The app doesn't touch the game's files or memory. Your settings stay in `config.json` and
-`presets.json`, in `%APPDATA%\Virtual Wheel` or, when running from source, in the app's folder. Nothing is
-sent over the internet.
+`presets.json`, in `%APPDATA%\Virtual Wheel` or, when running from source, in the app's folder. When it opens,
+the app asks GitHub for the number of the latest version. It sends nothing about you, and you can turn this off
+in the **Extras** tab.
 
 ## Contributing
 

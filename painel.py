@@ -41,6 +41,52 @@ def _marca():
             for r, lista in ((ARO + 20, angulos), (ARO - 20, angulos[::-1])) for a in lista]
 
 
+class VolanteDesenhado:
+    """O volante da logo dentro de um Canvas, em cima de uma área lisa da cor `fundo`."""
+
+    def __init__(self, tela, cx, cy, raio, fundo):
+        self._tela, self._centro, self._fundo, self._visto = tela, (cx, cy), fundo, (None, None)
+        k = self._escala = raio / ARO  # raio: até o meio do aro
+        lado = 2 * math.ceil((ARO + LARGURA_ARO / 2) * k) + 4
+        self._imagens = [
+            desenho(lado, lado, (tudo, fundo), (anel(lado / 2, lado / 2, raio, LARGURA_ARO * k), TEXTO),
+                    espelhar=True),
+            desenho(12, 12, (circulo(6, 6, 13 * k), "#ffffff"))]
+        aro, bolinha = self._imagens
+        tela.create_image(cx, cy, image=aro)
+        self._controle = tela.create_polygon(0, 0, 0, 0)
+        self._cruz = tela.create_polygon(0, 0, 0, 0, fill="#ffffff")
+        marca = tela.create_polygon(0, 0, 0, 0, fill=LARANJA)
+        self._bolas = [tela.create_image(0, 0, image=bolinha) for _ in _BOTOES]
+        self._formas = [(self._controle, _contorno()), (self._cruz, _CRUZ), (marca, _marca())]
+
+    def mostrar(self, graus, ligado):
+        """graus: giro real do volante, positivo para a direita."""
+        antes, self._visto = self._visto, (round(graus), ligado)
+        if antes[1] != ligado:
+            cor = "#3b82f6" if ligado else "#4a5d85"
+            # Contorno com a cor do meio: disfarça o serrilhado, que o Tk não suaviza sozinho
+            self._tela.itemconfig(self._controle, fill=cor, outline=misturar(cor, self._fundo, 0.5))
+            self._tela.itemconfig(self._cruz, outline=misturar(cor, "#ffffff", 0.5))
+        if antes[0] != round(graus):
+            self._girar(math.radians(graus))
+
+    def _girar(self, angulo):
+        cx, cy = self._centro
+        c, s = math.cos(angulo) * self._escala, math.sin(angulo) * self._escala
+
+        def girado(pontos):
+            return [v for x, y in pontos for v in (cx + x * c - y * s, cy + x * s + y * c)]
+        for item, pontos in self._formas:
+            self._tela.coords(item, *girado(pontos))
+        for bola, ponto in zip(self._bolas, _BOTOES):
+            self._tela.coords(bola, *girado([ponto]))
+
+
+def em_graus(graus):
+    return f"{round(graus)}°"
+
+
 class Painel(tk.Canvas):
     LARGURA, ALTURA = 512, 240
     COLUNAS = (206, 102, 102, 102)  # volante e os três pedais; os botões de baixo seguem as mesmas
@@ -50,26 +96,16 @@ class Painel(tk.Canvas):
     def __init__(self, pai, pedais):
         super().__init__(pai, width=self.LARGURA, height=self.ALTURA, bg=FUNDO, highlightthickness=0)
         self._visto = {}
-        k = self._escala = self.RAIO / ARO
-        cx, cy = self._centro = self.COLUNAS[0] / 2, 107
-        lado = 2 * math.ceil((ARO + LARGURA_ARO / 2) * k) + 4
         self._imagens = [
             desenho(24, 24, (tudo, FUNDO), (caixa(0, 0, 24, 24, 12), CARTAO), espelhar=True,
                     tamanho=(self.LARGURA, self.ALTURA)),
-            desenho(lado, lado, (tudo, CARTAO), (anel(lado / 2, lado / 2, self.RAIO, LARGURA_ARO * k), TEXTO),
-                    espelhar=True),
-            desenho(12, 12, (circulo(6, 6, 13 * k), "#ffffff")),
             desenho(20, 20, (fora(caixa(0, 0, 20, 20, 7)), CARTAO), espelhar=True,
                     tamanho=(self.LADO, self.BASE - self.TOPO))]
-        fundo, aro, bolinha, moldura = self._imagens
+        fundo, moldura = self._imagens
         self.create_image(0, 0, image=fundo, anchor="nw")
-        self.create_image(cx, cy, image=aro)
-        self._controle = self.create_polygon(0, 0, 0, 0)
-        self._cruz = self.create_polygon(0, 0, 0, 0, fill="#ffffff")
-        self._marca = self.create_polygon(0, 0, 0, 0, fill=LARANJA)
-        self._bolas = [self.create_image(0, 0, image=bolinha) for _ in _BOTOES]
+        cx = self.COLUNAS[0] / 2
+        self._volante = VolanteDesenhado(self, cx, 107, self.RAIO, CARTAO)
         self._angulo = self.create_text(cx, 218, fill=CINZA, font=(FONTE, 10))
-        self._formas = [(self._controle, _contorno()), (self._cruz, _CRUZ), (self._marca, _marca())]
 
         self._barras = {}
         x = self.COLUNAS[0]
@@ -91,28 +127,12 @@ class Painel(tk.Canvas):
 
     def mostrar(self, graus, pedais, ligado):
         """graus: giro real do volante, positivo para a direita. pedais: {nome: 0..1}."""
-        if self._mudou("ligado", ligado):
-            cor = "#3b82f6" if ligado else "#4a5d85"
-            # Contorno com a cor do meio: disfarça o serrilhado, que o Tk não suaviza sozinho
-            self.itemconfig(self._controle, fill=cor, outline=misturar(cor, CARTAO, 0.5))
-            self.itemconfig(self._cruz, outline=misturar(cor, "#ffffff", 0.5))
+        self._volante.mostrar(graus, ligado)
         if self._mudou("graus", round(graus)):
-            self._girar(math.radians(graus))
-            self.itemconfig(self._angulo, text=f"{graus:.0f}°".replace("-0°", "0°"))
+            self.itemconfig(self._angulo, text=em_graus(graus))
         for nome, valor in pedais.items():
             nivel, numero, e, d = self._barras[nome]
             if self._mudou(nome, round(valor * 100)):
                 self.coords(nivel, e, self.BASE - valor * (self.BASE - self.TOPO), d, self.BASE)
                 self.itemconfig(nivel, state="normal" if valor else "hidden")
                 self.itemconfig(numero, text=f"{valor:.0%}")
-
-    def _girar(self, angulo):
-        cx, cy = self._centro
-        c, s = math.cos(angulo) * self._escala, math.sin(angulo) * self._escala
-
-        def girado(pontos):
-            return [v for x, y in pontos for v in (cx + x * c - y * s, cy + x * s + y * c)]
-        for item, pontos in self._formas:
-            self.coords(item, *girado(pontos))
-        for bola, ponto in zip(self._bolas, _BOTOES):
-            self.coords(bola, *girado([ponto]))

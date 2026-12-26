@@ -3,19 +3,23 @@ import threading
 import time
 
 import dispositivos as disp
-from mapeamento import NEUTRO, Cambio, juntar, montar
+from mapeamento import (NEUTRO, Cambio, Direcao, efeito, embreagem_pisada, juntar, montar, pressao,
+                        teclas, usa_borboletas)
+
+ATALHOS = ("tecla_alternar", "tecla_cambio", "tecla_piloto")
 
 
 class Motor:
     def __init__(self, cfg, volante=None, criar_virtual=disp.ControleVirtual,
                  ler_controle=disp.ler_xinput, tecla=disp.tecla_apertada,
-                 relogio=time.monotonic):
+                 relogio=time.monotonic, teclar=disp.teclar):
         self.cfg = cfg
         self.volante = volante or disp.Volante(cfg)
         self._criar_virtual = criar_virtual
         self._ler_controle = ler_controle
         self._tecla = tecla
         self._relogio = relogio
+        self._teclar = teclar
         self.virtual = None
         self.controles = []        # posições XInput dos controles físicos
         self.erro = ""
@@ -24,12 +28,18 @@ class Motor:
         self.ligado = False        # modo volante
         self.leitura = None
         self.cambio = Cambio()
+        self.direcao = Direcao()
+        self.piloto = None         # acelerador (0 a 1) que o piloto automático está segurando
+        self.latencia = 0.0        # ms entre começar a ler o volante e entregar ao driver
         self.saida = NEUTRO
         self.amostras = None       # lista durante a calibração
         self.pausado = False       # True enquanto a tela aprende um botão
         self._enviado = None
         self._teclas_antes = set()
         self._botoes_antes = 0
+        self._seguras = set()      # teclas do teclado que o volante está apertando
+        self._mudar_desde = None   # desde quando há motivo para ligar ou desligar sozinho
+        self._soltou = True        # os pedais foram soltos depois que o modo volante desligou
         self._proxima_tentativa = 0.0
         self._parar = threading.Event()
         self._thread = threading.Thread(target=self._laco, daemon=True)
@@ -40,6 +50,7 @@ class Motor:
     def encerrar(self):
         self._parar.set()
         self._thread.join(timeout=3)
+        self._apertar_teclas(set())
         if self.virtual:
             self.virtual.fechar()
             self.virtual = None
@@ -82,11 +93,10 @@ class Motor:
 
     def _checar_atalhos(self):
         """Só vale o instante em que a tecla ou o botão é apertado, não enquanto fica seguro."""
-        teclas = {t for t in (self.cfg["tecla_alternar"], self.cfg["tecla_cambio"])
-                  if t and self._tecla(t)}
+        apertadas = {t for t in map(self.cfg.get, ATALHOS) if t and self._tecla(t)}
         botoes = self.leitura.botoes if self.leitura else 0
-        teclas_novas, botoes_novos = teclas - self._teclas_antes, botoes & ~self._botoes_antes
-        self._teclas_antes, self._botoes_antes = teclas, botoes
+        teclas_novas, botoes_novos = apertadas - self._teclas_antes, botoes & ~self._botoes_antes
+        self._teclas_antes, self._botoes_antes = apertadas, botoes
         if self.pausado:
             return
 
@@ -99,30 +109,92 @@ class Motor:
             self.ligado = not self.ligado
         if apertou("tecla_cambio", "botao_cambio"):
             self.cfg["cambio_manual"] = not self.cfg["cambio_manual"]
+        if self.cfg["piloto"] and self.dirigindo and apertou("tecla_piloto", "botao_piloto"):
+            pisado = efeito(self.leitura, "acelerador", self.cfg)
+            self.piloto = pisado if self.piloto is None and pisado > 0.05 else None
+
+    @property
+    def dirigindo(self):
+        """O volante está mandando no jogo agora?"""
+        return self.ligado and self.leitura is not None and self.amostras is None and not self.pausado
+
+    def _ligar_sozinho(self, fisicos):
+        """O pedal liga o modo volante. O WASD ou o analógico, com os pedais soltos, desliga."""
+        if not self.cfg["auto_ligar"] or not self.leitura or self.amostras is not None or self.pausado:
+            self._mudar_desde = None
+            return
+        pisado = max(pressao(self.leitura, p, self.cfg) for p in ("acelerador", "freio"))
+        andando = any(self._tecla(t) for t in "WASD" if t not in self._seguras) \
+            or any(max(abs(f.lx), abs(f.ly)) > 16000 for f in fisicos)
+        if self.ligado:
+            self._soltou = False
+            mudar, espera = andando and pisado < 0.1, 0.2
+        else:
+            # Quem desligou com o pé no pedal não quer que ele ligue de novo na mesma hora.
+            self._soltou = self._soltou or pisado < 0.1
+            mudar, espera = self._soltou and pisado > 0.3 and not andando, 0.1
+        agora = self._relogio()
+        if not mudar:
+            self._mudar_desde = None
+        elif self._mudar_desde is None:
+            self._mudar_desde = agora
+        elif agora - self._mudar_desde >= espera:
+            self.ligado, self._mudar_desde = not self.ligado, None
 
     def _atualizar_marcha(self):
-        if self.leitura and self.cfg["cambio_manual"]:
-            self.cambio.atualizar(self.leitura, self.cfg, self._relogio())
-        else:
+        if not self.leitura or not self.cfg["cambio_manual"]:
             self.cambio.reiniciar()
+        elif usa_borboletas(self.cfg) and not self.ligado:
+            self.cambio.esperar(self.leitura)  # fora do carro, as borboletas não trocam de marcha
+        else:
+            self.cambio.atualizar(self.leitura, self.cfg, self._relogio())
+
+    def _conferir_piloto(self):
+        """Freio, embreagem, ponto morto, ré ou desligar o volante: tudo cancela o piloto."""
+        if self.piloto is None:
+            return
+        manual = self.cfg["cambio_manual"]
+        if not (self.cfg["piloto"] and self.dirigindo) \
+                or pressao(self.leitura, "freio", self.cfg) > 0.05 \
+                or manual and (self.cambio.neutro or self.cambio.recusada or self.cambio.marcha == "R"
+                               or embreagem_pisada(self.leitura, self.cfg)):
+            self.piloto = None
+
+    def _apertar_teclas(self, querem):
+        for tecla in self._seguras - querem:
+            self._teclar(tecla, False)
+        for tecla in querem - self._seguras:
+            self._teclar(tecla, True)
+        self._seguras = querem
 
     def passo(self):
         self._garantir_virtual()
+        inicio = time.perf_counter()
         self.leitura = self.volante.ler()
         amostras = self.amostras
         if amostras is not None and self.leitura:
             amostras.append(dict(self.leitura.eixos))
+        fisicos = []
+        if self.cfg["juntar_controle"] or self.cfg["auto_ligar"]:
+            fisicos = [f for f in map(self._ler_controle, self.controles) if f]
         self._checar_atalhos()
+        self._ligar_sozinho(fisicos)
         self._atualizar_marcha()
+        self._conferir_piloto()
 
-        saida = NEUTRO
-        if self.ligado and self.leitura and amostras is None and not self.pausado:
-            saida = montar(self.leitura, self.cfg, self.cambio.marcha, self.cambio.recusada)
+        saida, querem = NEUTRO, set()
+        if self.leitura:
+            x = self.direcao.atualizar(self.leitura.eixos["x"], self.cfg, self._relogio())
+        else:
+            self.direcao.reiniciar()
+        if self.dirigindo:
+            saida = montar(self.leitura, self.cfg, self.cambio.marcha, self.cambio.recusada,
+                           self.cambio.trocando, self.piloto, x)
+            querem = teclas(self.leitura, self.cfg)
+        self._apertar_teclas(querem)
         if self.cfg["juntar_controle"]:
-            for i in self.controles:
-                fisico = self._ler_controle(i)
-                if fisico:
-                    saida = juntar(saida, fisico)
+            for fisico in fisicos:
+                saida = juntar(saida, fisico)
         self.saida = saida
 
         # Só envia mudanças: assim o volante parado não disputa com o mouse e o teclado.
@@ -134,3 +206,5 @@ class Motor:
                 self.erro = str(e)
                 self.virtual.fechar()
                 self.virtual = None
+        if self.leitura:
+            self.latencia += ((time.perf_counter() - inicio) * 1000 - self.latencia) * 0.05

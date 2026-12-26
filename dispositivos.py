@@ -158,13 +158,41 @@ def ler_xinput(indice):
 
 # ---------------------------------------------------------------- teclado
 
+# As que servem de atalho do app, porque os jogos quase não usam.
 TECLAS = {**{f"F{n}": 0x6F + n for n in range(1, 13)},
           "Insert": 0x2D, "Home": 0x24, "End": 0x23, "Pause": 0x13, "Scroll Lock": 0x91}
+# As que um botão do volante pode apertar.
+TECLADO = {**{c: ord(c) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"},
+           "Space": 0x20, "Enter": 0x0D, "Tab": 0x09, "Esc": 0x1B, "Backspace": 0x08,
+           "Shift": 0xA0, "Ctrl": 0xA2, "Alt": 0xA4,
+           "↑": 0x26, "↓": 0x28, "←": 0x25, "→": 0x27,
+           "Page Up": 0x21, "Page Down": 0x22, "Delete": 0x2E,
+           **{t: TECLAS[t] for t in (*(f"F{n}" for n in range(1, 13)), "Insert", "Home", "End")}}
+# Ficam no bloco à esquerda do numérico; sem esta marca, o jogo receberia as do numérico.
+_ESTENDIDAS = {"↑", "↓", "←", "→", "Page Up", "Page Down", "Delete", "Insert", "Home", "End"}
+
+
+class _Teclado(ctypes.Structure):
+    _fields_ = [("vk", w.WORD), ("codigo", w.WORD), ("flags", w.DWORD), ("hora", w.DWORD),
+                ("extra", ctypes.c_size_t)]
+
+
+class _Entrada(ctypes.Structure):
+    # O Windows reserva aqui espaço para um evento de mouse, que é o maior dos três tipos.
+    _fields_ = [("tipo", w.DWORD), ("tecla", _Teclado), ("sobra", ctypes.c_ubyte * 8)]
 
 
 def tecla_apertada(nome):
-    vk = TECLAS.get(nome)
+    vk = TECLAS.get(nome) or TECLADO.get(nome)
     return bool(vk and user32.GetAsyncKeyState(vk) & 0x8000)
+
+
+def teclar(nome, apertar):
+    """Aperta ou solta uma tecla, pela posição dela no teclado, que é o que os jogos leem."""
+    codigo = user32.MapVirtualKeyW(TECLADO[nome], 0)
+    flags = 0x8 | (0x1 if nome in _ESTENDIDAS else 0) | (0 if apertar else 0x2)
+    entrada = _Entrada(tipo=1, tecla=_Teclado(codigo=codigo, flags=flags))
+    user32.SendInput(1, ctypes.byref(entrada), ctypes.sizeof(entrada))
 
 
 # ---------------------------------------------------------------- janelas
@@ -174,12 +202,17 @@ def barra_escura(hwnd):
 
     Versões do Windows sem essa opção apenas ignoram o pedido.
     """
-    dwmapi.DwmSetWindowAttribute(user32.GetAncestor(hwnd, 2), 20, ctypes.byref(w.BOOL(True)), 4)
+    dwmapi.DwmSetWindowAttribute(janela_principal(hwnd), 20, ctypes.byref(w.BOOL(True)), 4)
+
+
+def janela_principal(hwnd):
+    """A janela de verdade em volta do controle que o Tk informa."""
+    return user32.GetAncestor(hwnd, 2)
 
 
 def ignorar_mouse(hwnd):
     """Deixa a janela sem foco, fora da barra de tarefas e com os cliques passando através dela."""
-    raiz = user32.GetAncestor(hwnd, 2)
+    raiz = janela_principal(hwnd)
     estilo = user32.GetWindowLongW(raiz, -20)
     # LAYERED | TRANSPARENT | TOOLWINDOW | NOACTIVATE
     user32.SetWindowLongW(raiz, -20, estilo | 0x80000 | 0x20 | 0x80 | 0x8000000)
@@ -233,16 +266,27 @@ class _Enviar(ctypes.Structure):
                 ("lx", w.SHORT), ("ly", w.SHORT), ("rx", w.SHORT), ("ry", w.SHORT)]
 
 
+class _Aviso(ctypes.Structure):
+    """O que o jogo mandou de volta para o controle: vibração e a luz do número do jogador."""
+    _fields_ = [("tamanho", w.ULONG), ("serial", w.ULONG), ("grande", ctypes.c_ubyte),
+                ("pequeno", ctypes.c_ubyte), ("luz", ctypes.c_ubyte)]
+
+
+class _Overlapped(ctypes.Structure):
+    _fields_ = [("a", ctypes.c_size_t), ("b", ctypes.c_size_t), ("c", ctypes.c_ulonglong),
+                ("evento", w.HANDLE)]
+
+
 GUID_VIGEM = _Guid(0x96E42B22, 0xF5E9, 0x42F8,
                    (ctypes.c_ubyte * 8)(0xB0, 0x43, 0xED, 0x0F, 0x93, 0x2F, 0x01, 0x4F))
 
 
-def _ioctl(funcao):
-    return 0x2A << 16 | 2 << 14 | (0x801 + funcao) << 2
+def _ioctl(funcao, acesso=2):  # 2 = só escrever, 3 = ler e escrever
+    return 0x2A << 16 | acesso << 14 | (0x801 + funcao) << 2
 
 
 PLUGAR, DESPLUGAR, VERSAO, ESPERAR = (_ioctl(n) for n in range(4))
-ENVIAR = _ioctl(0x201)
+AVISO, ENVIAR = _ioctl(0x200, 3), _ioctl(0x201)
 NAO_PRONTO = 259  # o Windows ainda não pediu dados ao controle virtual; é só reenviar
 
 # Valores minúsculos (menos de 4% do curso), que nenhum jogo percebe.
@@ -267,6 +311,12 @@ kernel32.CreateFileW.argtypes = [w.LPCWSTR, w.DWORD, w.DWORD, w.LPVOID, w.DWORD,
 kernel32.DeviceIoControl.argtypes = [w.HANDLE, w.DWORD, w.LPVOID, w.DWORD, w.LPVOID, w.DWORD,
                                      w.LPVOID, w.LPVOID]
 kernel32.CloseHandle.argtypes = [w.HANDLE]
+kernel32.CreateEventW.restype = w.HANDLE
+kernel32.CreateEventW.argtypes = [w.LPVOID, w.BOOL, w.BOOL, w.LPCWSTR]
+kernel32.WaitForSingleObject.argtypes = [w.HANDLE, w.DWORD]
+kernel32.GetOverlappedResult.argtypes = [w.HANDLE, w.LPVOID, w.LPVOID, w.BOOL]
+kernel32.CancelIoEx.argtypes = [w.HANDLE, w.LPVOID]
+user32.SendInput.argtypes = [w.UINT, w.LPVOID, ctypes.c_int]
 
 
 class SemDriver(Exception):
@@ -304,6 +354,8 @@ class ControleVirtual:
     def __init__(self):
         self._serial = None
         self.indice = None  # posição (0 a 3) no XInput, ou None se não foi possível descobrir
+        self.motores = 0, 0  # vibração pedida pelo jogo, de 0 a 255: motor grande e pequeno
+        self._ouvinte = None
         self._h = kernel32.CreateFileW(_caminho_vigem(), 0xC0000000, 3, None, 3, 0x80, None)
         if self._h == _INVALIDO:
             raise ctypes.WinError(ctypes.get_last_error())
@@ -365,6 +417,40 @@ class ControleVirtual:
                     return i
             time.sleep(0.02)
         return None
+
+    def ouvir_vibracao(self):
+        """Passa a manter self.motores em dia. Pode ser chamada quantas vezes quiser."""
+        if self._ouvinte is None:
+            self._ouvinte = threading.Thread(target=self._ouvir, daemon=True)
+            self._ouvinte.start()
+
+    def _ouvir(self):
+        # O driver só responde quando o jogo muda a vibração. Outro handle, com espera à parte
+        # (0x40000000), para essa demora não prender o envio dos comandos.
+        h = kernel32.CreateFileW(_caminho_vigem(), 0xC0000000, 3, None, 3, 0x40000080, None)
+        if h == _INVALIDO:
+            return
+        evento = kernel32.CreateEventW(None, True, False, None)
+        aviso, espera, lidos = _Aviso(), _Overlapped(evento=evento), w.DWORD()
+        p, o = ctypes.byref(aviso), ctypes.byref(espera)
+        n = aviso.tamanho = ctypes.sizeof(aviso)
+        try:
+            while self._h is not None:
+                aviso.serial = self._serial
+                if not kernel32.DeviceIoControl(h, AVISO, p, n, p, n, ctypes.byref(lidos), o) \
+                        and ctypes.get_last_error() != 997:  # 997 = aceito, a resposta vem depois
+                    break
+                while kernel32.WaitForSingleObject(evento, 200) == 258 and self._h is not None:
+                    pass
+                if self._h is None:
+                    kernel32.CancelIoEx(h, o)
+                if not kernel32.GetOverlappedResult(h, o, ctypes.byref(lidos), True):
+                    break
+                self.motores = aviso.grande, aviso.pequeno
+        finally:
+            self.motores = 0, 0
+            kernel32.CloseHandle(h)
+            kernel32.CloseHandle(evento)
 
     def fechar(self):
         if self._h is None:

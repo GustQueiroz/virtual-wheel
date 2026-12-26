@@ -28,14 +28,18 @@ The code, comments and tests are in Portuguese. This table should get you starte
 
 | File | What it does |
 |---|---|
-| `app.py` | Window (tkinter) |
+| `app.py` | Window (tkinter): what each control does and what the screen shows |
+| `abas.py` | Layout of the window, tab by tab |
+| `componentes.py` | Scrollable tab and curve editor |
 | `tema.py` | Colors and look of the controls. Draws its own images, so there are no files to bundle |
 | `painel.py` | Steering wheel and pedals drawn in the Drive tab |
 | `motor.py` | Loop that reads the wheel about 200 times per second and updates the virtual controller |
 | `mapeamento.py` | All the driving logic: steering, pedals, gears. No hardware access, so it is easy to test |
 | `dispositivos.py` | Windows access: wheel (winmm), physical controller (XInput), virtual controller (ViGEmBus) |
 | `volantes.py` | Known wheels, factory presets and what is remembered for each wheel |
-| `overlay.py` | Gear indicator on top of the game |
+| `forca.py` | Vibration and centering spring on the wheel (DirectInput), in its own thread |
+| `overlay.py` | Gear, pedals and other information on top of the game |
+| `atualizacao.py` | Checks GitHub for a new version |
 | `compartilhar.py` | Import and export of preset files, with validation |
 | `presets.py` | Settings and presets on disk, including migration from older formats |
 | `idiomas.py` | Every text shown on screen, in all languages |

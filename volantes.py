@@ -8,9 +8,9 @@ ESTRELA = "★ "  # marca os presets de fábrica na lista
 G920 = "046D:C262"
 
 # O que muda de um volante para outro. Entra no preset, mas só vale no volante em que foi feito.
-DO_VOLANTE = ("botoes", "botao_alternar", "botao_cambio", "graus_ghub")
+DO_VOLANTE = ("botoes", "botao_alternar", "botao_cambio", "botao_piloto", "teclas", "graus_ghub")
 # O que o app guarda de cada volante, para trocar de um para outro sem perder nada.
-LEMBRAR = ("centro", "pedais", "posicoes", *DO_VOLANTE)
+LEMBRAR = ("centro", "centro_ajuste", "folga", "pedais", "posicoes", "borboletas_botoes", *DO_VOLANTE)
 
 # Ajuste de base dos presets de fábrica: o resto é igual a CONFIG_PADRAO.
 REALISTA = {
@@ -102,10 +102,17 @@ def mesmo_volante(a, b):
 
 def _do_modelo(modelo):
     return {"botoes": {**dict.fromkeys(CONFIG_PADRAO["botoes"]), **modelo.botoes},
-            "botao_alternar": modelo.alternar, "botao_cambio": None, "graus_ghub": modelo.graus}
+            "botao_alternar": modelo.alternar, "botao_cambio": None, "graus_ghub": modelo.graus,
+            "botao_piloto": None, "teclas": CONFIG_PADRAO["teclas"]}
 
 
 GENERICO = Modelo("", ("*",))  # não é igual a nenhum: o preset dele nunca mexe nos botões
+
+
+def borboletas(aparelho):
+    """[subir, descer]: em todos os volantes da tabela, as borboletas são o RB e o LB."""
+    botoes = _POR_ID.get(aparelho, GENERICO).botoes
+    return [botoes.get("RB"), botoes.get("LB")]
 
 
 def trocar_aparelho(cfg, novo):
@@ -117,8 +124,8 @@ def trocar_aparelho(cfg, novo):
         cfg["aparelhos"][cfg["aparelho"]] = {k: copy.deepcopy(cfg[k]) for k in LEMBRAR}
     salvo = cfg["aparelhos"].pop(novo, None)
     modelo = _POR_ID.get(novo, GENERICO)
-    cfg.update(copy.deepcopy({"centro": CONFIG_PADRAO["centro"], "pedais": CONFIG_PADRAO["pedais"],
-                              "posicoes": list(modelo.posicoes), **_do_modelo(modelo),
+    cfg.update(copy.deepcopy({**{k: CONFIG_PADRAO[k] for k in LEMBRAR}, "posicoes": list(modelo.posicoes),
+                              "borboletas_botoes": borboletas(novo), **_do_modelo(modelo),
                               **(salvo or {})}))
     cfg["aparelho"] = novo
     return salvo is None

@@ -22,16 +22,18 @@ Cyberpunk 2077, Mafia, Saints Row e Just Cause. Ande a pé com mouse e teclado (
 uma tecla ao entrar no carro e dirija com o volante. Deve funcionar em qualquer jogo que aceite controle de
 Xbox.
 
-| Dirigir | Câmbio |
-|---|---|
-| ![Aba Dirigir](img/drive.pt.png) | ![Aba Câmbio](img/gearbox.pt.png) |
+| Dirigir | Câmbio | Ajustes |
+|---|---|---|
+| ![Aba Dirigir](img/drive.pt.png) | ![Aba Câmbio](img/gearbox.pt.png) | ![Aba Ajustes](img/settings.pt.png) |
 
 ## O que ele faz
 
 - Direção, acelerador e freio graduais, com ajuste de giro, zona morta e curva.
 - Uma tecla ou um botão do volante liga e desliga tudo sem sair do jogo.
 - Câmbio manual de 2 a 7 marchas, com seu câmbio em H, com ou sem embreagem.
-- Marcha atual por cima do jogo, que você pode desligar.
+- Overlay por cima do jogo com a marcha e, se quiser, o volante, os pedais e luzes de aviso.
+- [Extras opcionais](#recursos-opcionais): curvas personalizadas, troca pelas borboletas, piloto automático,
+  vibração do jogo no volante, botões do volante como teclas e mais.
 - Presets prontos para cada volante e os seus, que dá para compartilhar em arquivo.
 - Volta sozinho se o volante ou o controle for desconectado e reconectado.
 - Junta seu controle físico e o volante em um só controle.
@@ -108,7 +110,31 @@ Cada marcha limita o acelerador. Estes são os valores iniciais, e você pode mu
 - **Na ré**, os pedais se invertem: o acelerador anda para trás e o freio segura o carro.
 
 A marcha atual aparece por cima do jogo: N é ponto morto, R é ré, e em vermelho é marcha recusada. Desligue ou
-mude de canto na aba **Ajustes**. O jogo precisa estar em janela sem bordas.
+mude de lugar na aba **Overlay**. O jogo precisa estar em janela sem bordas.
+
+## Recursos opcionais
+
+Todos começam desligados. Enquanto você não mexer neles, o volante responde como se não existissem.
+
+| Aba | Opção | O que faz |
+|---|---|---|
+| Ajustes | Suavização dos movimentos | Tira tremidas e saltos. Quanto maior, mais a direção demora a responder |
+| Ajustes | Compensação de folga | Para volantes com folga nas engrenagens: responde antes quando você muda de lado |
+| Ajustes | Sensibilidade para a esquerda / direita | Define a rapidez de cada lado |
+| Ajustes | Centro do volante | Ajuste fino do centro, área que conta como reto e uma mola que puxa o volante de volta |
+| Ajustes | Curvas personalizadas | Arraste cinco pontos para moldar a direção, o acelerador, o freio ou a embreagem |
+| Câmbio | Embreagem progressiva | A força do motor diminui conforme você pisa, em vez de cortar de uma vez |
+| Câmbio | Trocar de marcha pelas borboletas | Substitui a alavanca. A ordem é ré, ponto morto, 1ª, 2ª e assim por diante |
+| Câmbio | Tempo de cada troca de marcha | O carro não acelera enquanto a marcha está trocando |
+| Botões | Botões do volante também apertam teclas | Até seis botões, para jogos com ações que só existem no teclado |
+| Overlay | O que mostrar | Volante animado, ângulo, pedais, tempo de processamento e luzes de freio de mão, troca recusada e volante ligado. Dois temas, com tamanho, opacidade e posição |
+| Extras | Ligar e desligar o volante sozinho | Pisar no acelerador ou no freio liga. Andar com W, A, S, D ou com o analógico do controle desliga |
+| Extras | Piloto automático | Segura o acelerador onde está até você frear, pisar na embreagem ou apertar o botão de novo |
+| Extras | Vibração do jogo no volante | O volante treme quando o jogo vibra o controle |
+
+![Overlay nos dois temas](img/overlay.png)
+
+A mola e a vibração precisam de um volante com force feedback. Comece baixo e fique com as mãos no volante.
 
 ## Presets
 
@@ -124,15 +150,18 @@ mude de canto na aba **Ajustes**. O jogo precisa estar em janela sem bordas.
 | Preciso girar demais o volante | Diminua "Giro total para virar tudo" |
 | O carro está nervoso | Aumente "Giro total" ou "Suavidade no centro" |
 | Demora a responder no centro | Aumente "Compensar zona morta do jogo" |
-| O carro puxa para um lado | Deixe o volante reto e clique em "Marcar centro" na aba Dirigir |
+| O carro puxa para um lado | Deixe o volante reto e clique em "Marcar centro" na aba Dirigir. Para acertos pequenos, use "Ajuste fino do centro" |
+| A direção treme sozinha | Aumente um pouco a "Suavização dos movimentos" |
 
 ## Limitações
 
-- **Sem força no volante.** O jogo acha que está falando com um controle. Para o volante voltar ao centro,
-  procure a opção de mola de centralização no programa do seu volante.
+- **Sem force feedback de verdade.** O jogo acha que está falando com um controle, então só manda vibração, nunca
+  a sensação da pista. O app consegue repassar essa vibração e puxar o volante para o centro.
 - **Um aparelho USB por vez.** Pedais ou câmbio ligados ao PC com cabo próprio ainda não são lidos, só os que
   se conectam ao volante. São lidos os primeiros 32 botões.
 - **Jogos online.** Sistemas anti-cheat podem não aceitar controles virtuais. Use online por sua conta e risco.
+- **Teclas do teclado.** Se o jogo roda como administrador, o Windows só deixa os botões do volante apertarem
+  teclas se o Virtual Wheel também rodar.
 - **Comando em dobro.** Se o jogo também reconhecer o seu volante diretamente, desative o volante nas opções do jogo.
 
 ## Como funciona
@@ -147,8 +176,8 @@ flowchart LR
 ```
 
 O app não mexe nos arquivos nem na memória do jogo. Seus ajustes ficam em `config.json` e
-`presets.json`, em `%APPDATA%\Virtual Wheel` ou, pelo código-fonte, na pasta do app. Nada é enviado pela
-internet.
+`presets.json`, em `%APPDATA%\Virtual Wheel` ou, pelo código-fonte, na pasta do app. Ao abrir, o app pergunta
+ao GitHub o número da última versão. Ele não envia nada sobre você, e dá para desligar isso na aba **Extras**.
 
 ## Como contribuir
 

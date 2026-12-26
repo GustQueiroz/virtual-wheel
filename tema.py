@@ -199,12 +199,19 @@ def aplicar(janela):
     estilo.configure("TCombobox", padding=(10, 5, 2, 5), foreground=TEXTO, selectbackground=CAMPO,
                      selectforeground=TEXTO, insertcolor=TEXTO)
     estilo.map("TCombobox", selectbackground=[("active", CAMPO_ATIVO)])
-    estilo.configure("TScrollbar", background=BORDA, troughcolor=CAMPO, arrowcolor=TEXTO, relief="flat")
-    estilo.map("TScrollbar", background=[("active", CINZA)])
+    # Barra de rolagem fina e sem setas, também nas listas. O Tk acha o pino pelo nome: thumb
+    pino = {"border": (0, 6), "padding": 0, "width": 10, "height": 30, "sticky": "nsew"}
+
+    def capsula(cor, fundo=FUNDO):
+        return desenho(10, 14, (tudo, fundo), (caixa(2, 0, 8, 14, 3), cor), tamanho=(10, 60), espelhar=True)
+    elemento("Barra.trough", desenho(10, 14, (tudo, FUNDO), tamanho=(10, 60)), width=10, sticky="ns")
+    elemento("Barra.thumb", capsula(BORDA), ("disabled", capsula(FUNDO)), ("active", capsula(CINZA)), **pino)
+    estilo.layout("Vertical.TScrollbar", [("Barra.trough", {"sticky": "ns", "children": [
+        ("Barra.thumb", {"expand": "1", "sticky": "nswe"})]})])
 
     elemento("Aba.fundo", placa(FUNDO), ("selected", placa(CAMPO)), ("active", placa(CARTAO)), **esticavel)
     estilo.layout("TNotebook.Tab", [("Aba.fundo", {"sticky": "nsew", "children": [
         ("Notebook.padding", {"sticky": "nsew", "children": [("Notebook.label", {"sticky": ""})]})]})])
     estilo.configure("TNotebook", tabmargins=(0, 0, 0, 4))
-    estilo.configure("TNotebook.Tab", padding=(16, 7), font=(FONTE, 10), foreground=CINZA)
+    estilo.configure("TNotebook.Tab", padding=(12, 7), font=(FONTE, 10), foreground=CINZA)
     estilo.map("TNotebook.Tab", foreground=[("selected", "#ffffff"), ("active", TEXTO)])

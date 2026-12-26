@@ -22,16 +22,18 @@ Cyberpunk 2077, Mafia, Saints Row y Just Cause. Muévete a pie con ratón y tecl
 tecla al subir al coche y conduce con el volante. Debería funcionar en cualquier juego que acepte un mando de
 Xbox.
 
-| Conducir | Cambio |
-|---|---|
-| ![Pestaña Conducir](img/drive.es.png) | ![Pestaña Cambio](img/gearbox.es.png) |
+| Conducir | Cambio | Ajustes |
+|---|---|---|
+| ![Pestaña Conducir](img/drive.es.png) | ![Pestaña Cambio](img/gearbox.es.png) | ![Pestaña Ajustes](img/settings.es.png) |
 
 ## Qué hace
 
 - Dirección, acelerador y freno graduales, con ajuste de giro, zona muerta y curva.
 - Una tecla o un botón del volante lo activa y desactiva todo sin salir del juego.
 - Cambio manual de 2 a 7 marchas, con tu palanca en H, con o sin embrague.
-- Marcha actual sobre el juego, que puedes desactivar.
+- Overlay sobre el juego con la marcha y, si quieres, el volante, los pedales y luces de aviso.
+- [Extras opcionales](#funciones-opcionales): curvas personalizadas, cambio con las levas, control de crucero,
+  vibración del juego en el volante, botones del volante como teclas y más.
 - Perfiles listos para cada volante y los tuyos, que puedes compartir en archivos.
 - Vuelve solo si el volante o el mando se desconecta y se conecta de nuevo.
 - Une tu mando físico y el volante en un solo mando.
@@ -108,7 +110,31 @@ Cada marcha limita el acelerador. Estos son los valores iniciales, y puedes camb
 - **En marcha atrás** los pedales se invierten: el acelerador va hacia atrás y el freno detiene el coche.
 
 La marcha actual aparece sobre el juego: N es punto muerto, R es marcha atrás, y en rojo es una marcha rechazada.
-Desactívala o cámbiala de esquina en la pestaña **Ajustes**. El juego debe estar en ventana sin bordes.
+Desactívala o cámbiala de sitio en la pestaña **Overlay**. El juego debe estar en ventana sin bordes.
+
+## Funciones opcionales
+
+Todas empiezan desactivadas. Mientras no las toques, el volante responde como si no existieran.
+
+| Pestaña | Opción | Qué hace |
+|---|---|---|
+| Ajustes | Suavizado de los movimientos | Quita temblores y saltos. Cuanto más alto, más tarda en responder la dirección |
+| Ajustes | Compensación de holgura | Para volantes con holgura en los engranajes: responde antes cuando cambias de lado |
+| Ajustes | Sensibilidad hacia la izquierda / derecha | Define la rapidez de cada lado |
+| Ajustes | Centro del volante | Ajuste fino del centro, zona que cuenta como recto y un muelle que devuelve el volante |
+| Ajustes | Curvas personalizadas | Arrastra cinco puntos para dar forma a la dirección, el acelerador, el freno o el embrague |
+| Cambio | Embrague progresivo | La fuerza del motor baja a medida que pisas, en vez de cortarse de golpe |
+| Cambio | Cambiar con las levas | Sustituye a la palanca. El orden es marcha atrás, punto muerto, 1.ª, 2.ª, etc. |
+| Cambio | Tiempo de cada cambio de marcha | El coche no acelera mientras se cambia de marcha |
+| Botones | Los botones del volante también pulsan teclas | Hasta seis botones, para juegos con acciones que solo existen en el teclado |
+| Overlay | Qué mostrar | Volante animado, ángulo, pedales, tiempo de proceso y luces de freno de mano, cambio rechazado y volante activado. Dos temas, con tamaño, opacidad y posición |
+| Extras | Activar y desactivar el volante solo | Pisar el acelerador o el freno lo activa. Moverte con W, A, S, D o con el stick del mando lo desactiva |
+| Extras | Control de crucero | Mantiene el acelerador donde está hasta que frenes, pises el embrague o pulses el botón otra vez |
+| Extras | Vibración del juego en el volante | El volante tiembla cuando el juego hace vibrar el mando |
+
+![Overlay en los dos temas](img/overlay.png)
+
+El muelle y la vibración necesitan un volante con force feedback. Empieza bajo y no sueltes el volante.
 
 ## Perfiles
 
@@ -124,16 +150,19 @@ Desactívala o cámbiala de esquina en la pestaña **Ajustes**. El juego debe es
 | Tengo que girar demasiado el volante | Baja "Giro total para girar al máximo" |
 | El coche está nervioso | Sube "Giro total" o "Suavidad en el centro" |
 | Tarda en responder en el centro | Sube "Compensar la zona muerta del juego" |
-| El coche se va hacia un lado | Pon el volante recto y haz clic en "Fijar centro" en la pestaña Conducir |
+| El coche se va hacia un lado | Pon el volante recto y haz clic en "Fijar centro" en la pestaña Conducir. Para correcciones pequeñas, usa "Ajuste fino del centro" |
+| La dirección tiembla sola | Sube un poco el "Suavizado de los movimientos" |
 
 ## Limitaciones
 
-- **Sin fuerza en el volante.** El juego cree que habla con un mando. Para que el volante vuelva al centro,
-  busca la opción de muelle de centrado en el programa de tu volante.
+- **Sin force feedback real.** El juego cree que habla con un mando, así que solo envía vibración, nunca la
+  sensación de la carretera. La aplicación puede pasar esa vibración al volante y tirar de él hacia el centro.
 - **Un dispositivo USB a la vez.** Los pedales o la palanca conectados al PC con su propio cable aún no se leen,
   solo los que se conectan al volante. Se leen los primeros 32 botones.
 - **Juegos en línea.** Los sistemas antitrampas pueden no aceptar mandos virtuales. Úsalo en línea bajo tu
   responsabilidad.
+- **Teclas del teclado.** Si el juego se ejecuta como administrador, Windows solo deja que los botones del volante
+  pulsen teclas si Virtual Wheel también lo hace.
 - **Entrada doble.** Si el juego también detecta tu volante directamente, desactiva el volante en sus opciones.
 
 ## Cómo funciona
@@ -148,8 +177,9 @@ flowchart LR
 ```
 
 La aplicación no toca los archivos ni la memoria del juego. Tus ajustes se guardan en `config.json` y
-`presets.json`, en `%APPDATA%\Virtual Wheel` o, con el código fuente, en la carpeta de la aplicación. No se
-envía nada por internet.
+`presets.json`, en `%APPDATA%\Virtual Wheel` o, con el código fuente, en la carpeta de la aplicación. Al abrirse,
+la aplicación pregunta a GitHub el número de la última versión. No envía nada sobre ti, y puedes desactivarlo en
+la pestaña **Extras**.
 
 ## Cómo contribuir
 

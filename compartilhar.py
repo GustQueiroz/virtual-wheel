@@ -2,8 +2,8 @@
 import copy
 import json
 
-from dispositivos import TECLAS
-from mapeamento import BOTOES_XBOX, CONFIG_PADRAO, MAX_MARCHAS, MIN_MARCHAS
+from dispositivos import TECLADO, TECLAS
+from mapeamento import BOTOES_XBOX, CONFIG_PADRAO, CURVAS, MAX_MARCHAS, MIN_MARCHAS, RETA
 from presets import CHAVES, gravar_json
 from versao import VERSAO
 from volantes import ESTRELA
@@ -11,6 +11,7 @@ from volantes import ESTRELA
 FORMATO = "volante-virtual-preset"
 TAMANHO_MAXIMO = 64 * 1024
 TAMANHO_NOME = 40
+ATALHOS = ("tecla_alternar", "tecla_cambio", "tecla_piloto")
 
 
 def _numero(minimo, maximo, inteiro=False):
@@ -40,11 +41,34 @@ def _limites(v):
         and all(isinstance(x, list) and len(x) == int(n) and all(map(valido, x)) for n, x in v.items())
 
 
+def _curva(v):
+    if not isinstance(v, dict) or set(v) != {"ligada", "pontos"} or not _logico(v["ligada"]):
+        return False
+    pontos, valido = v["pontos"], _numero(0, 100, inteiro=True)
+    return isinstance(pontos, list) and len(pontos) == len(RETA) and all(map(valido, pontos)) \
+        and pontos == sorted(pontos)
+
+
+def _teclas(v):
+    return isinstance(v, list) and len(v) == len(CONFIG_PADRAO["teclas"]) and all(
+        isinstance(x, list) and len(x) == 2 and _botao(x[0])
+        and (x[1] == "" or isinstance(x[1], str) and x[1] in TECLADO) for x in v)
+
+
+_POR_CENTO = _numero(0, 100)
+
 REGRAS = {
     "graus_ghub": _numero(40, 1080),
     "graus_total": _numero(90, 1080),
     "zona_morta_jogo": _numero(0, 40),
     "curva": _numero(1.0, 2.5),
+    "curvas": lambda v: isinstance(v, dict) and set(v) == set(CURVAS) and all(map(_curva, v.values())),
+    "suavizacao": _numero(0, 200),
+    "sens_esquerda": _numero(50, 200),
+    "sens_direita": _numero(50, 200),
+    "centro_neutro": _numero(0, 10),
+    "mola": _POR_CENTO,
+    "vibracao": _POR_CENTO,
     "embreagem_vira": lambda v: v == "" or isinstance(v, str) and v in BOTOES_XBOX,
     "botoes": _botoes,
     "botao_alternar": _botao,
@@ -54,6 +78,16 @@ REGRAS = {
     "tempo_neutro": _numero(0.3, 3.0),
     "botao_cambio": _botao,
     "tecla_cambio": _tecla,
+    "tempo_troca": _numero(0, 1),
+    "embreagem_progressiva": _logico,
+    "borboletas": _logico,
+    "auto_ligar": _logico,
+    "piloto": _logico,
+    "botao_piloto": _botao,
+    "tecla_piloto": _tecla,
+    "teclado": _logico,
+    "teclas": _teclas,
+    "freio_de_mao": lambda v: isinstance(v, str) and v in BOTOES_XBOX,
     "num_marchas": _numero(MIN_MARCHAS, MAX_MARCHAS, inteiro=True),
     "limites_marcha": _limites,
     "juntar_controle": _logico,
@@ -87,7 +121,10 @@ def importar(caminho):
         if chave in ajustes and not REGRAS[chave](ajustes[chave]):
             raise ValueError("arquivo_invalido")
     preset = {k: copy.deepcopy(ajustes.get(k, CONFIG_PADRAO[k])) for k in CHAVES}
-    if preset["tecla_cambio"] == preset["tecla_alternar"]:
-        preset["tecla_cambio"] = ""
+    usadas = {""}
+    for chave in ATALHOS:  # a mesma tecla não pode fazer duas coisas
+        if preset[chave] in usadas:
+            preset[chave] = ""
+        usadas.add(preset[chave])
     preset["volante"] = volante if isinstance(volante, str) and len(volante) <= 9 else ""
     return limpar_nome(dados.get("nome", "")) or limpar_nome(caminho.stem) or "Preset", preset
