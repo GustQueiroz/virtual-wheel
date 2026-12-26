@@ -1,0 +1,152 @@
+# Virtual Wheel
+
+[English](../README.md) · **Português** · [Español](README.es.md) · [Français](README.fr.md)
+
+Transforme seu volante, os pedais e o câmbio em H em um controle de Xbox virtual. Jogue com volante em jogos
+que não têm suporte a ele, com curva de direção ajustável, câmbio manual simulado, marcha na tela e presets
+para compartilhar.
+
+Foi pensado para jogos em que você dirige e também sai do carro, como GTA, Watch Dogs, Sleeping Dogs,
+Cyberpunk 2077, Mafia, Saints Row e Just Cause. Ande a pé com mouse e teclado (ou com seu controle), aperte
+uma tecla ao entrar no carro e dirija com o volante. Deve funcionar em qualquer jogo que aceite controle de
+Xbox.
+
+| Dirigir | Câmbio |
+|---|---|
+| ![Aba Dirigir](img/drive.pt.png) | ![Aba Câmbio](img/gearbox.pt.png) |
+
+## O que ele faz
+
+- Direção, acelerador e freio graduais, com ajuste de giro, zona morta e curva.
+- Uma tecla ou um botão do volante liga e desliga tudo sem sair do jogo.
+- Câmbio manual de 2 a 7 marchas, com seu câmbio em H, com ou sem embreagem.
+- Marcha atual por cima do jogo, que você pode desligar.
+- Presets prontos para cada volante e os seus, que dá para compartilhar em arquivo.
+- Volta sozinho se o volante ou o controle for desconectado e reconectado.
+- Junta seu controle físico e o volante em um só controle.
+- Tela em português, inglês, espanhol e francês.
+- Um só `.exe`, sem nada para instalar além do driver.
+
+## Volantes aceitos
+
+A lista parte dos volantes que o City Car Driving aceita. O que muda de um para outro é a numeração dos
+botões, a posição das marchas, o giro máximo e se tem embreagem.
+
+| Volante | O que já vem pronto |
+|---|---|
+| Logitech G29, G920, G923 (PlayStation / Xbox) | Botões, marchas e giro |
+| Logitech G25, G27 | Borboletas, marchas e giro. Ensine os outros botões |
+| Logitech Driving Force GT; Thrustmaster T150, TMX, T248, T300 RS, TX, T500 RS; PXN V99 / V10 | Giro. Ensine os botões e as marchas uma vez |
+| Fanatec, Moza, Simucube, Asetek, Cammus, Simagic, VRS e outros da Logitech, Thrustmaster e PXN | Reconhecido. Use o preset Universal e ensine os botões e as marchas |
+| Qualquer outro volante | Escolha na aba **Ajustes** e use o preset Universal |
+
+Todo volante precisa ter os pedais calibrados uma vez. **Até agora, só o G920 foi testado de verdade.**
+Os outros números vêm dos fabricantes e de arquivos públicos, então avise se algo não bater.
+
+## Requisitos
+
+- Windows 10 ou 11 de 64 bits (testado no Windows 10).
+- Um volante conectado por USB.
+- [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest), o driver que cria o controle
+  virtual. O autor arquivou o projeto: ele continua funcionando, mas não recebe mais atualizações.
+
+## Instalação
+
+1. Instale o ViGEmBus. Se ele faltar, o app avisa e abre a página oficial.
+2. Baixe o instalador ou o `VirtualWheel.exe` avulso na [página de versões](../../../releases/latest).
+3. Abra o Virtual Wheel e mexa no volante. As duas primeiras linhas devem ficar verdes.
+4. Clique em **Calibrar** em cada pedal: aperte até o fundo e solte antes de a contagem acabar.
+5. Na aba **Botões**, confira os botões do volante. Para trocar, clique e aperte o botão desejado.
+
+O Windows pode avisar que o fornecedor é desconhecido, porque os arquivos não têm assinatura digital. Para
+usar pelo código-fonte, instale o [Python 3.11 ou mais novo](https://www.python.org/downloads/) e abra o `Virtual Wheel.bat`.
+
+## Como jogar
+
+1. Abra o Virtual Wheel **antes** do jogo e deixe aberto (pode minimizar).
+2. Ao entrar no carro, aperte **F7** ou o botão 11 do volante. Ao sair, aperte de novo.
+
+Desligue o volante quando estiver a pé. No GTA V, por exemplo, o acelerador atiraria com a sua arma.
+
+**Também usa controle físico?** Abra o Virtual Wheel primeiro e só depois conecte o controle. Assim o
+virtual fica na primeira posição, a única que alguns jogos leem.
+
+## Câmbio manual
+
+Escolha a quantidade de marchas na aba **Câmbio** e ligue por lá ou com **F6**. A conta inclui a ré, que
+é sempre a última posição: com 4 marchas, são 1ª, 2ª, 3ª e ré. Se uma posição do câmbio não responder,
+clique no botão dela na tabela e engate a marcha para ensinar.
+
+Cada marcha limita o acelerador. Estes são os valores iniciais, e você pode mudar:
+
+| Marchas | 1ª | 2ª | 3ª | 4ª | 5ª | 6ª | Ré |
+|---|---|---|---|---|---|---|---|
+| 2 | 100% | | | | | | 100% |
+| 3 | 40% | 100% | | | | | 100% |
+| 4 | 20% | 40% | 100% | | | | 100% |
+| 5 | 20% | 40% | 70% | 100% | | | 100% |
+| 6 | 20% | 35% | 50% | 75% | 100% | | 100% |
+| 7 | 15% | 30% | 45% | 60% | 80% | 100% | 100% |
+
+- **Do ponto morto**, só entram a 1ª e a ré. Qualquer outra marcha é recusada, e o acelerador e o freio
+  param de funcionar até você engatar a 1ª ou a ré.
+- **De qualquer marcha**, dá para ir direto a qualquer outra. Cruzar o neutro no caminho não conta: a
+  alavanca precisa ficar parada ali por 1 segundo (ajustável).
+- **Com a opção de embreagem ligada**, a troca só vale com a embreagem pisada. Pisar nela também corta o
+  acelerador.
+- **Na ré**, os pedais se invertem: o acelerador anda para trás e o freio segura o carro.
+
+A marcha atual aparece por cima do jogo: N é ponto morto, R é ré, e em vermelho é marcha recusada. Desligue ou
+mude de canto na aba **Ajustes**. O jogo precisa estar em janela sem bordas.
+
+## Presets
+
+- **Com ★**: vêm com o app, um para cada volante, todos em cima do mesmo ajuste realista. Para mudar um
+  deles, use **Salvar como...**.
+- **Os seus**: um para cada jogo ou carro.
+- **Exportar...** e **Importar...** compartilham presets em arquivo. Preset de outro volante mantém seus botões.
+
+## Ajustes
+
+| Problema | O que mudar (aba Ajustes) |
+|---|---|
+| Preciso girar demais o volante | Diminua "Giro total para virar tudo" |
+| O carro está nervoso | Aumente "Giro total" ou "Suavidade no centro" |
+| Demora a responder no centro | Aumente "Compensar zona morta do jogo" |
+| O carro puxa para um lado | Deixe o volante reto e clique em "Marcar centro" na aba Dirigir |
+
+## Limitações
+
+- **Sem força no volante.** O jogo acha que está falando com um controle. Para o volante voltar ao centro,
+  procure a opção de mola de centralização no programa do seu volante.
+- **Um aparelho USB por vez.** Pedais ou câmbio ligados ao PC com cabo próprio ainda não são lidos, só os que
+  se conectam ao volante. São lidos os primeiros 32 botões.
+- **Jogos online.** Sistemas anti-cheat podem não aceitar controles virtuais. Use online por sua conta e risco.
+- **Comando em dobro.** Se o jogo também reconhecer o seu volante diretamente, desative o volante nas opções do jogo.
+
+## Como funciona
+
+```mermaid
+flowchart LR
+    A[Volante, pedais e câmbio] --> B[Virtual Wheel]
+    C[Controle físico, opcional] --> B
+    B --> D[Driver ViGEmBus]
+    D --> E[Controle de Xbox 360 virtual]
+    E --> F[Jogo]
+```
+
+O app não mexe nos arquivos nem na memória do jogo. Seus ajustes ficam em `config.json` e
+`presets.json`, em `%APPDATA%\Virtual Wheel` ou, pelo código-fonte, na pasta do app. Nada é enviado pela
+internet.
+
+## Como contribuir
+
+Relatos de problemas, traduções e suporte a outros volantes são bem-vindos. Veja o
+[CONTRIBUTING.md](../CONTRIBUTING.md) (em inglês) e o [histórico de versões](../CHANGELOG.md).
+
+## Licença
+
+[MIT](../LICENSE). O ViGEmBus é um projeto separado, com licença própria, e não está incluído aqui.
+
+Este projeto não tem ligação com fabricantes de volantes, empresas de jogos, Microsoft ou Nefarius. Todas as
+marcas pertencem aos seus donos.

@@ -1,0 +1,24 @@
+# Ajustes de cada pessoa
+config.json
+presets.json
+*.invalido.json
+*.tmp
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+build/
+dist/
+
+# App instalado dentro da própria pasta do projeto
+/*.exe
+/unins*
+
+# Editores e sistema
+.idea/
+.vscode/
+.claude/
+Thumbs.db
+desktop.ini

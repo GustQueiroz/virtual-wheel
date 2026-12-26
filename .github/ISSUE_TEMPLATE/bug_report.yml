@@ -1,0 +1,51 @@
+name: Bug report / Relato de problema
+description: Something doesn't work as expected. English, português, español, français.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Shown in the bottom right corner of the window.
+      placeholder: v1.1.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+    validations:
+      required: true
+  - type: input
+    id: wheel
+    attributes:
+      label: Wheel, pedals and shifter
+      placeholder: Logitech G29 + Driving Force Shifter
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game
+      placeholder: GTA V, story mode
+  - type: textarea
+    id: status
+    attributes:
+      label: Status lines
+      description: What do the three lines at the top of the Drive tab say? A screenshot works too.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings (optional)
+      description: If it is about steering, pedals or gears, paste the contents of config.json.
+      render: json

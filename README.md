@@ -1,0 +1,152 @@
+# Virtual Wheel
+
+**English** · [Português](docs/README.pt-BR.md) · [Español](docs/README.es.md) · [Français](docs/README.fr.md)
+
+Turn your racing wheel, pedals and H-shifter into a virtual Xbox controller. Play games without native
+steering wheel support, with customizable steering curves, simulated manual transmission, gear overlay and
+shareable presets.
+
+It was designed for games where you drive and also get out of the car, such as GTA, Watch Dogs, Sleeping Dogs,
+Cyberpunk 2077, Mafia, Saints Row and Just Cause. Walk around with mouse and keyboard (or your controller),
+press one key when you get in a car, and drive with the wheel. Any game that accepts an Xbox controller should
+work.
+
+| Drive | Gearbox |
+|---|---|
+| ![Drive tab](docs/img/drive.en.png) | ![Gearbox tab](docs/img/gearbox.en.png) |
+
+## Features
+
+- Analog steering, accelerator and brake, with adjustable rotation, dead zone and curve.
+- One key or wheel button turns the wheel on and off without leaving the game.
+- Manual gearbox with 2 to 7 gears, using your H-pattern shifter, with or without the clutch.
+- Gear indicator on top of the game, which you can turn off.
+- Ready-made presets for each wheel, plus your own, which you can share as files.
+- Resumes by itself if the wheel or controller is unplugged and plugged back in.
+- Combines your physical controller and the wheel into a single controller.
+- Interface in English, Portuguese, Spanish and French.
+- One `.exe`, with nothing else to install besides the driver.
+
+## Supported wheels
+
+The list starts from the wheels supported by City Car Driving. What changes between them is the button
+numbers, the shifter positions, the maximum rotation and whether there is a clutch.
+
+| Wheel | What is ready |
+|---|---|
+| Logitech G29, G920, G923 (PlayStation / Xbox) | Buttons, gears and rotation |
+| Logitech G25, G27 | Paddles, gears and rotation. Teach the other buttons |
+| Logitech Driving Force GT; Thrustmaster T150, TMX, T248, T300 RS, TX, T500 RS; PXN V99 / V10 | Rotation. Teach the buttons and gears once |
+| Fanatec, Moza, Simucube, Asetek, Cammus, Simagic, VRS and other Logitech, Thrustmaster and PXN models | Recognized. Use the Universal preset and teach the buttons and gears |
+| Any other wheel | Pick it in the **Settings** tab and use the Universal preset |
+
+Every wheel needs its pedals calibrated once. **Only the G920 has been tested on real hardware so far.**
+The other numbers come from manufacturers and public files, so please report anything that doesn't match.
+
+## Requirements
+
+- Windows 10 or 11, 64-bit (tested on Windows 10).
+- A racing wheel connected by USB.
+- [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest), the driver that creates the
+  virtual controller. Its author has archived the project: it still works, but gets no more updates.
+
+## Installation
+
+1. Install ViGEmBus. If it is missing, the app warns you and opens the official page.
+2. Download the installer or the standalone `VirtualWheel.exe` from the [Releases page](../../releases/latest).
+3. Open Virtual Wheel and move the wheel. The first two lines should turn green.
+4. Click **Calibrate** for each pedal: press it all the way down and release it before the countdown ends.
+5. In the **Buttons** tab, check the wheel's buttons. To change one, click it and press the button you want.
+
+Windows may show an "unknown publisher" warning, because the files are not digitally signed. To run from the
+source code instead, install [Python 3.11 or newer](https://www.python.org/downloads/) and open `Virtual Wheel.bat`.
+
+## Playing
+
+1. Open Virtual Wheel **before** the game and leave it open (you can minimize it).
+2. When you get in a car, press **F7** or wheel button 11. Press it again when you get out.
+
+Turn the wheel off when you're on foot. In GTA V, for example, the accelerator would fire your weapon.
+
+**Using a physical controller too?** Open Virtual Wheel first, then plug the controller in. That way
+the virtual controller takes the first slot, the only one some games read.
+
+## Manual gearbox
+
+Choose the number of gears in the **Gearbox** tab and turn it on there or with **F6**. The count
+includes reverse, which is always the last position: 4 gears means 1st, 2nd, 3rd and reverse. If a
+shifter position doesn't respond, click its button in the table and engage the gear to teach it.
+
+Each gear limits the accelerator. These are the defaults, and you can change them:
+
+| Gears | 1st | 2nd | 3rd | 4th | 5th | 6th | Reverse |
+|---|---|---|---|---|---|---|---|
+| 2 | 100% | | | | | | 100% |
+| 3 | 40% | 100% | | | | | 100% |
+| 4 | 20% | 40% | 100% | | | | 100% |
+| 5 | 20% | 40% | 70% | 100% | | | 100% |
+| 6 | 20% | 35% | 50% | 75% | 100% | | 100% |
+| 7 | 15% | 30% | 45% | 60% | 80% | 100% | 100% |
+
+- **From neutral**, only 1st and reverse can be engaged. Any other gear is refused, and the accelerator
+  and brake stop working until you engage 1st or reverse.
+- **From any gear**, you can go straight to any other. Crossing neutral on the way doesn't count: the
+  shifter has to rest there for 1 second (adjustable).
+- **With the clutch option on**, a gear change only takes effect while the clutch is pressed. Pressing
+  the clutch also cuts the accelerator.
+- **In reverse**, the pedals swap: the accelerator drives backwards and the brake slows you down.
+
+The current gear appears on top of the game: N is neutral, R is reverse, and red means the gear was refused.
+Turn it off or move it in the **Settings** tab. The game must be in borderless window mode.
+
+## Presets
+
+- **Marked with ★**: come with the app, one for each wheel, all based on the same realistic setup. To change
+  one, use **Save as...**.
+- **Yours**: one for each game or car.
+- **Export...** and **Import...** share presets as files. A preset made for another wheel keeps your buttons.
+
+## Tuning
+
+| Problem | What to change (Settings tab) |
+|---|---|
+| I have to turn the wheel too much | Lower "Total rotation for full lock" |
+| The car is twitchy | Raise "Total rotation" or "Center smoothness" |
+| Slow to respond near the center | Raise "Compensate for the game's dead zone" |
+| The car pulls to one side | Straighten the wheel and click "Set center" in the Drive tab |
+
+## Limitations
+
+- **No force feedback.** The game thinks it is talking to a controller. To make the wheel return to the
+  center, look for the centering spring option in your wheel's software.
+- **One USB device at a time.** Pedals or a shifter plugged into the PC with their own cable are not read yet,
+  only those connected to the wheel. Only the first 32 buttons are read.
+- **Online games.** Anti-cheat systems may not accept virtual controllers. Use it online at your own risk.
+- **Double input.** If the game also detects your wheel directly, disable the wheel in the game's settings.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Wheel, pedals and shifter] --> B[Virtual Wheel]
+    C[Physical controller, optional] --> B
+    B --> D[ViGEmBus driver]
+    D --> E[Virtual Xbox 360 controller]
+    E --> F[Game]
+```
+
+The app doesn't touch the game's files or memory. Your settings stay in `config.json` and
+`presets.json`, in `%APPDATA%\Virtual Wheel` or, when running from source, in the app's folder. Nothing is
+sent over the internet.
+
+## Contributing
+
+Bug reports, translations and support for other wheels are welcome. See
+[CONTRIBUTING.md](CONTRIBUTING.md) and the [changelog](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE). ViGEmBus is a separate project, with its own license, and is not included here.
+
+This project is not affiliated with any wheel maker, game publisher, Microsoft or Nefarius. All trademarks
+belong to their owners.
