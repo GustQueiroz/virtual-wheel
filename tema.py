@@ -159,7 +159,7 @@ def aplicar(janela):
     grande = {"font": (FONTE, 14, "bold"), "padding": (10, 12)}
     botao("Ligado.TButton", VERDE_FORTE, misturar(VERDE_FORTE, "#ffffff", 0.12), "#ffffff", **grande)
     botao("Desligado.TButton", CAMPO, CAMPO_ATIVO, **grande)
-    botao("Aprendendo.TButton", AZUL_FORTE, AZUL_FORTE, "#ffffff")
+    botao("Azul.TButton", AZUL_FORTE, AZUL_FORTE, "#ffffff")
 
     def chave(cor, bola, x):
         # 8 pixels vazios à direita separam a chave do texto
@@ -213,5 +213,5 @@ def aplicar(janela):
     estilo.layout("TNotebook.Tab", [("Aba.fundo", {"sticky": "nsew", "children": [
         ("Notebook.padding", {"sticky": "nsew", "children": [("Notebook.label", {"sticky": ""})]})]})])
     estilo.configure("TNotebook", tabmargins=(0, 0, 0, 4))
-    estilo.configure("TNotebook.Tab", padding=(12, 7), font=(FONTE, 10), foreground=CINZA)
+    estilo.configure("TNotebook.Tab", padding=(9, 7), font=(FONTE, 10), foreground=CINZA)
     estilo.map("TNotebook.Tab", foreground=[("selected", "#ffffff"), ("active", TEXTO)])

@@ -37,7 +37,8 @@ The code, comments and tests are in Portuguese. This table should get you starte
 | `mapeamento.py` | All the driving logic: steering, pedals, gears. No hardware access, so it is easy to test |
 | `dispositivos.py` | Windows access: wheel (winmm), physical controller (XInput), virtual controller (ViGEmBus) |
 | `volantes.py` | Known wheels, factory presets and what is remembered for each wheel |
-| `forca.py` | Vibration and centering spring on the wheel (DirectInput), in its own thread |
+| `forca.py` | Vibration, centering spring, weight and friction on the wheel (DirectInput), in its own thread |
+| `logitech.py` | Rotation of the Logitech wheels that are set up through HID++, in its own thread |
 | `overlay.py` | Gear, pedals and other information on top of the game |
 | `atualizacao.py` | Checks GitHub for a new version |
 | `compartilhar.py` | Import and export of preset files, with validation |

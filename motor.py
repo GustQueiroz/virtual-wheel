@@ -3,8 +3,8 @@ import threading
 import time
 
 import dispositivos as disp
-from mapeamento import (NEUTRO, Cambio, Direcao, efeito, embreagem_pisada, juntar, montar, pressao,
-                        teclas, usa_borboletas)
+from mapeamento import (NEUTRO, Cambio, Direcao, corrigir_giro, efeito, embreagem_pisada, juntar, montar,
+                        pressao, teclas, usa_borboletas)
 
 ATALHOS = ("tecla_alternar", "tecla_cambio", "tecla_piloto")
 
@@ -27,6 +27,7 @@ class Motor:
         self.driver_parado = False  # está instalado, mas não responde
         self.ligado = False        # modo volante
         self.leitura = None
+        self.giro_real = None      # giro do volante, quando é o app que o ajusta (logitech.py)
         self.cambio = Cambio()
         self.direcao = Direcao()
         self.piloto = None         # acelerador (0 a 1) que o piloto automático está segurando
@@ -170,7 +171,7 @@ class Motor:
     def passo(self):
         self._garantir_virtual()
         inicio = time.perf_counter()
-        self.leitura = self.volante.ler()
+        self.leitura = corrigir_giro(self.volante.ler(), self.giro_real, self.cfg)
         amostras = self.amostras
         if amostras is not None and self.leitura:
             amostras.append(dict(self.leitura.eixos))

@@ -22,9 +22,9 @@ Cyberpunk 2077, Mafia, Saints Row y Just Cause. Muévete a pie con ratón y tecl
 tecla al subir al coche y conduce con el volante. Debería funcionar en cualquier juego que acepte un mando de
 Xbox.
 
-| Conducir | Cambio | Ajustes |
+| Conducir | Cambio | Pedales |
 |---|---|---|
-| ![Pestaña Conducir](img/drive.es.png) | ![Pestaña Cambio](img/gearbox.es.png) | ![Pestaña Ajustes](img/settings.es.png) |
+| ![Pestaña Conducir](img/drive.es.png) | ![Pestaña Cambio](img/gearbox.es.png) | ![Pestaña Pedales](img/pedals.es.png) |
 
 ## Qué hace
 
@@ -32,8 +32,9 @@ Xbox.
 - Una tecla o un botón del volante lo activa y desactiva todo sin salir del juego.
 - Cambio manual de 2 a 7 marchas, con tu palanca en H, con o sin embrague.
 - Overlay sobre el juego con la marcha y, si quieres, el volante, los pedales y luces de aviso.
+- Fuerza y sensibilidad de cada pedal, y fuerzas en el volante: muelle, peso, fricción y vibración.
 - [Extras opcionales](#funciones-opcionales): curvas personalizadas, cambio con las levas, control de crucero,
-  vibración del juego en el volante, botones del volante como teclas y más.
+  botones del volante como teclas y más.
 - Perfiles listos para cada volante y los tuyos, que puedes compartir en archivos.
 - Vuelve solo si el volante o el mando se desconecta y se conecta de nuevo.
 - Une tu mando físico y el volante en un solo mando.
@@ -121,8 +122,16 @@ Todas empiezan desactivadas. Mientras no las toques, el volante responde como si
 | Ajustes | Suavizado de los movimientos | Quita temblores y saltos. Cuanto más alto, más tarda en responder la dirección |
 | Ajustes | Compensación de holgura | Para volantes con holgura en los engranajes: responde antes cuando cambias de lado |
 | Ajustes | Sensibilidad hacia la izquierda / derecha | Define la rapidez de cada lado |
-| Ajustes | Centro del volante | Ajuste fino del centro, zona que cuenta como recto y un muelle que devuelve el volante |
-| Ajustes | Curvas personalizadas | Arrastra cinco puntos para dar forma a la dirección, el acelerador, el freno o el embrague |
+| Ajustes | La app ajusta el giro del propio volante | El volante se detiene al final del giro que elijas, sin abrir G HUB. Solo para el Logitech G920 y el G923 (Xbox) |
+| Ajustes | Centro del volante | Ajuste fino del centro y zona que cuenta como recto |
+| Ajustes | Curva personalizada | Arrastra cinco puntos para dar forma a la dirección |
+| Pedales | Fuerza del pedal | Multiplica cuánto pisas. Con 150%, el 20% del freno ya vale un 30% |
+| Pedales | Sensibilidad | Curvas listas, de la más suave a la muy sensible, o arrastra cinco puntos para hacer la tuya |
+| Pedales | Inicio y límites | Ignora el inicio del pedal, empieza directamente en un valor o nunca pasa de otro |
+| Fuerza | Muelle | Devuelve el volante al centro, con su propia fuerza y firmeza |
+| Fuerza | Peso y fricción | Hacen que cueste más girar el volante |
+| Fuerza | Vibración del juego en el volante | El volante tiembla cuando el juego hace vibrar el mando |
+| Fuerza | Mantener las fuerzas con el volante desactivado | Para que no quede suelto a pie y en los menús |
 | Cambio | Embrague progresivo | La fuerza del motor baja a medida que pisas, en vez de cortarse de golpe |
 | Cambio | Cambiar con las levas | Sustituye a la palanca. El orden es marcha atrás, punto muerto, 1.ª, 2.ª, etc. |
 | Cambio | Tiempo de cada cambio de marcha | El coche no acelera mientras se cambia de marcha |
@@ -130,11 +139,12 @@ Todas empiezan desactivadas. Mientras no las toques, el volante responde como si
 | Overlay | Qué mostrar | Volante animado, ángulo, pedales, tiempo de proceso y luces de freno de mano, cambio rechazado y volante activado. Dos temas, con tamaño, opacidad y posición |
 | Extras | Activar y desactivar el volante solo | Pisar el acelerador o el freno lo activa. Moverte con W, A, S, D o con el stick del mando lo desactiva |
 | Extras | Control de crucero | Mantiene el acelerador donde está hasta que frenes, pises el embrague o pulses el botón otra vez |
-| Extras | Vibración del juego en el volante | El volante tiembla cuando el juego hace vibrar el mando |
 
 ![Overlay en los dos temas](img/overlay.png)
 
-El muelle y la vibración necesitan un volante con force feedback. Empieza bajo y no sueltes el volante.
+La pestaña Fuerza necesita un volante con force feedback. Empieza bajo, no sueltes el volante y usa el botón de prueba
+para sentirlo sin abrir un juego. Estos ajustes sustituyen a los del programa del volante, como G HUB. Solo tiene que
+seguir instalado, porque incluye el controlador.
 
 ## Perfiles
 
@@ -152,11 +162,14 @@ El muelle y la vibración necesitan un volante con force feedback. Empieza bajo 
 | Tarda en responder en el centro | Sube "Compensar la zona muerta del juego" |
 | El coche se va hacia un lado | Pon el volante recto y haz clic en "Fijar centro" en la pestaña Conducir. Para correcciones pequeñas, usa "Ajuste fino del centro" |
 | La dirección tiembla sola | Sube un poco el "Suavizado de los movimientos" |
+| Tengo que pisar demasiado fuerte | Sube la "Fuerza del pedal" en la pestaña Pedales |
+| El freno se bloquea con facilidad | Elige una sensibilidad más suave o baja "Llegar como máximo a" del freno, en la pestaña Pedales |
 
 ## Limitaciones
 
 - **Sin force feedback real.** El juego cree que habla con un mando, así que solo envía vibración, nunca la
-  sensación de la carretera. La aplicación puede pasar esa vibración al volante y tirar de él hacia el centro.
+  sensación de la carretera. La aplicación puede pasar esa vibración al volante y añadir muelle, peso y fricción, que
+  son iguales en cualquier situación.
 - **Un dispositivo USB a la vez.** Los pedales o la palanca conectados al PC con su propio cable aún no se leen,
   solo los que se conectan al volante. Se leen los primeros 32 botones.
 - **Juegos en línea.** Los sistemas antitrampas pueden no aceptar mandos virtuales. Úsalo en línea bajo tu

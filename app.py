@@ -16,13 +16,14 @@ import tema
 import volantes
 from abas import PEDAIS, URL_DRIVER, Abas
 from compartilhar import exportar, importar, limpar_nome
-from forca import Forca
+from forca import FORCAS, Forca
 from idiomas import IDIOMAS, traduzir
-from mapeamento import (BOTOES_XBOX, CONFIG_PADRAO, RETA, calibrar_pedal, embreagem_pisada, giro, limite,
-                        posicao_alavanca, pressao, usa_borboletas)
+from logitech import Giro
+from mapeamento import (BOTOES_XBOX, CONFIG_PADRAO, MODELOS_CURVA, RETA, calibrar_pedal, embreagem_pisada,
+                        giro, limite, posicao_alavanca, pressao, resposta, usa_borboletas)
 from motor import ATALHOS, Motor
 from presets import CHAVES, Presets, gravar_json, ler_json, liberar_botao, migrar
-from tema import AZUL, CINZA, VERDE, VERMELHO
+from tema import AZUL, CINZA, TEXTO, VERDE, VERMELHO
 
 
 def pasta_dados():
@@ -78,7 +79,7 @@ class App(Abas, tk.Tk):
         self.aprendendo = None
         self._ja_apertados = set()
         self.overlay = overlay.Overlay(self)
-        self.curva_vista = "direcao"
+        self.pedal_visto = PEDAIS[0]
         self.versao_nova = ""
         self._nome_em_cache = "", ""
         self._mostrar_ate = 0.0  # o overlay aparece um pouco ao ser ligado, para ver onde fica
@@ -86,6 +87,7 @@ class App(Abas, tk.Tk):
         self.update_idletasks()
         disp.barra_escura(self.winfo_id())
         self.forca = Forca(self.motor, disp.janela_principal(self.winfo_id()))
+        self.giro = Giro(self.motor)
         self.deiconify()
         self._cambio_salvo = self.cfg["cambio_manual"]
         self.protocol("WM_DELETE_WINDOW", self.fechar)
@@ -94,6 +96,7 @@ class App(Abas, tk.Tk):
             self.unbind_class(controle, "<MouseWheel>")
         self.motor.iniciar()
         self.forca.iniciar()
+        self.giro.iniciar()
         if self.cfg["avisar_versao"] and not motor:
             atualizacao.procurar(self._saiu_versao)
         self._atualizar()
@@ -156,22 +159,57 @@ class App(Abas, tk.Tk):
         self.cfg["teclas"][i][1] = tecla
         self._salvar()
 
-    def _ver_curva(self, nome):
-        self.curva_vista = nome
-        curva = self.cfg["curvas"][nome]
+    def _mudar_curva(self, nome, salvar=True, **valores):
+        """O dicionário é trocado inteiro porque o motor o lê ao mesmo tempo, em outra thread."""
+        curvas = self.cfg["curvas"]
+        self.cfg["curvas"] = {**curvas, nome: {**curvas[nome], **valores}}
+        if salvar:
+            self._salvar()
+        if nome == "direcao":
+            self._ver_curva()
+        else:
+            self._ver_pedal()
+
+    def _ver_curva(self):
+        curva = self.cfg["curvas"]["direcao"]
         self.v_curva.set(curva["ligada"])
         self.editor.mostrar(curva["pontos"], curva["ligada"])
 
-    def _mudar_curva(self, salvar=True, **valores):
-        """O dicionário é trocado inteiro porque o motor o lê ao mesmo tempo, em outra thread."""
-        curvas = self.cfg["curvas"]
-        self.cfg["curvas"] = {**curvas, self.curva_vista: {**curvas[self.curva_vista], **valores}}
-        if salvar:
-            self._salvar()
-            self._ver_curva(self.curva_vista)
+    # ------------------------------------------------------------ pedais
 
-    def _endireitar_curva(self):
-        self._mudar_curva(pontos=list(RETA))
+    def _escolher_pedal(self, nome):
+        self.pedal_visto = nome
+        for n, b in self.b_pedais.items():
+            b.config(style="Azul.TButton" if n == nome else "TButton")
+        for w in self.q_pedal.winfo_children():
+            w.destroy()
+        self._montar_pedal(self.q_pedal, nome)
+
+    def _mudar_resposta(self, campo, valor):
+        todas, nome = self.cfg["resposta"], self.pedal_visto
+        self.cfg["resposta"] = {**todas, nome: {**todas[nome], campo: valor}}
+        self._ver_pedal()
+
+    def _escolher_modelo(self, modelo):
+        self._mudar_curva(self.pedal_visto, ligada=modelo != "normal", pontos=list(MODELOS_CURVA[modelo]))
+
+    def _pedal_normal(self):
+        nome = self.pedal_visto
+        self.cfg["resposta"] = {**self.cfg["resposta"], nome: dict(CONFIG_PADRAO["resposta"][nome])}
+        self._escolher_modelo("normal")
+        self.after_idle(self._escolher_pedal, nome)  # o botão clicado também é refeito
+
+    def _ver_pedal(self):
+        """Mostra no gráfico e em palavras o que o jogo recebe do pedal escolhido."""
+        nome, cfg = self.pedal_visto, self.cfg
+        curva = cfg["curvas"][nome]
+        pontos = curva["pontos"] if curva["ligada"] else list(RETA)
+        modelo = next((m for m, p in MODELOS_CURVA.items() if list(p) == pontos), "minha")
+        self.c_modelo.set(self.t(f"modelo_{modelo}"))
+        self.editor_pedal.mostrar(pontos, True, lambda t: resposta(t, nome, cfg))
+        valores = [round(100 * resposta(n / 100, nome, cfg)) for n in range(101)]
+        self._resumo = self.t("pedal_resumo", a=valores[20], b=valores[50], topo=valores[100],
+                              cheio=valores.index(valores[100]))
 
     def _rolar(self, evento):
         # Na lista aberta de um combobox, evento.widget é só um nome e ela já rola sozinha
@@ -359,7 +397,7 @@ class App(Abas, tk.Tk):
             espera = "engate_agora" if nome.startswith("posicao ") else "aperte_agora"
             b.config(text=self.t(espera) if nome == self.aprendendo
                      else "-" if i is None else self.t("botao", n=i + 1),
-                     style="Aprendendo.TButton" if nome == self.aprendendo else "TButton")
+                     style="Azul.TButton" if nome == self.aprendendo else "TButton")
 
     # ------------------------------------------------------------ atualização
 
@@ -431,14 +469,7 @@ class App(Abas, tk.Tk):
         self._por(self.l_preset, text=self.t("nao_salvo") if self.presets.alterado(ativo, self.cfg)
                   else "" if self.presets.do_volante_em_uso(ativo, self.cfg)
                   else self.t("preset_outro_volante"))
-        estado = self.forca.estado
-        for rotulo, acima in self._l_forca:
-            self._por(rotulo, text=self.t(estado) if estado else "",
-                      fg=VERDE if estado == "forca_ok" else VERMELHO)
-            if estado and not rotulo.winfo_manager():
-                rotulo.pack(fill="x", after=acima)
-            elif not estado and rotulo.winfo_manager():
-                rotulo.pack_forget()
+        self._mostrar_forca()
         self._por(self.l_versao, text=self.t("versao_nova", v=self.versao_nova) if self.versao_nova else "")
         self._desenhar(m.leitura)
         self._tratar_botoes()
@@ -449,6 +480,20 @@ class App(Abas, tk.Tk):
         if self._nome_em_cache[0] != aparelho:  # o nome pode vir do registro do Windows
             self._nome_em_cache = aparelho, self._nome_volante(aparelho)
         return self._nome_em_cache[1]
+
+    def _mostrar_forca(self):
+        cfg, estado, recusados = self.cfg, self.forca.estado, self.forca.recusados
+        if estado == "forca_ok" and recusados:
+            texto, cor = self.t("forca_parte", nomes=", ".join(map(self.t, recusados))), VERMELHO
+        elif estado:
+            texto, cor = self.t(estado), VERDE if estado == "forca_ok" else VERMELHO
+        else:
+            alguma = cfg["forca_geral"] and any(cfg[nome] for nome in FORCAS)
+            texto, cor = self.t("forca_parada" if alguma else "forca_nenhuma"), CINZA
+        self._por(self.l_forca, text=texto, fg=cor)
+        estado = self.giro.estado
+        self._por(self.l_giro, text=self.t(estado, n=self.motor.giro_real) if estado else "",
+                  fg=VERDE if estado == "giro_ok" else VERMELHO)
 
     def _mostrar_overlay(self):
         cfg, m = self.cfg, self.motor
@@ -543,15 +588,17 @@ class App(Abas, tk.Tk):
                                 {p: pressao(leitura, p, self.cfg) if leitura else 0 for p in PEDAIS},
                                 self.motor.ligado)
         if self.editor and self.editor.winfo_viewable():
-            self.editor.marcar(self._entrada_da_curva(leitura) if leitura else 0)
+            virado = abs(giro(leitura.eixos["x"], self.cfg)) if leitura else 0
+            self.editor.marcar(min(1, virado / (self.cfg["graus_total"] / 2)))
+        if self.editor_pedal and self.editor_pedal.winfo_viewable():
+            nome = self.pedal_visto
+            self.editor_pedal.marcar(pressao(leitura, nome, self.cfg) if leitura else 0)
+            calibrado = self.cfg["pedais"][nome]
+            self._por(self.l_pedal, text=self._resumo if calibrado else self.t("pedal_sem"),
+                      fg=TEXTO if calibrado else VERMELHO)
         for chave in PEDAIS:
             self._por(self.b_calibrar[chave],
                       text=self.t("recalibrar" if self.cfg["pedais"][chave] else "calibrar"))
-
-    def _entrada_da_curva(self, leitura):
-        if self.curva_vista != "direcao":
-            return pressao(leitura, self.curva_vista, self.cfg)
-        return min(1, abs(giro(leitura.eixos["x"], self.cfg)) / (self.cfg["graus_total"] / 2))
 
     def _apertados(self):
         leitura = self.motor.leitura
@@ -570,6 +617,7 @@ class App(Abas, tk.Tk):
 
     def fechar(self):
         self.forca.encerrar()  # antes do motor e da janela, que ela usa
+        self.giro.encerrar()
         self.motor.encerrar()
         self.destroy()
 

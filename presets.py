@@ -7,8 +7,8 @@ from mapeamento import CONFIG_PADRAO, MAX_MARCHAS
 from volantes import DO_VOLANTE, G920, mesmo_volante, presets_de_fabrica
 
 # Dizem respeito ao aparelho, não ao jogo: trocar de preset não pode desfazer uma calibração.
-DO_APARELHO = {"centro", "centro_ajuste", "folga", "pedais", "posicoes", "borboletas_botoes",
-               "preset_ativo", "idioma", "avisar_versao", "volante", "aparelho", "aparelhos",
+DO_APARELHO = {"centro", "centro_ajuste", "folga", "giro_pelo_app", "pedais", "posicoes",
+               "borboletas_botoes", "preset_ativo", "idioma", "avisar_versao", "volante", "aparelho", "aparelhos",
                *(k for k in CONFIG_PADRAO if k.startswith("overlay"))}
 CHAVES = [k for k in CONFIG_PADRAO if k not in DO_APARELHO]
 

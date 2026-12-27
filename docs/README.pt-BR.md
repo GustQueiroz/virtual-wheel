@@ -22,9 +22,9 @@ Cyberpunk 2077, Mafia, Saints Row e Just Cause. Ande a pé com mouse e teclado (
 uma tecla ao entrar no carro e dirija com o volante. Deve funcionar em qualquer jogo que aceite controle de
 Xbox.
 
-| Dirigir | Câmbio | Ajustes |
+| Dirigir | Câmbio | Pedais |
 |---|---|---|
-| ![Aba Dirigir](img/drive.pt.png) | ![Aba Câmbio](img/gearbox.pt.png) | ![Aba Ajustes](img/settings.pt.png) |
+| ![Aba Dirigir](img/drive.pt.png) | ![Aba Câmbio](img/gearbox.pt.png) | ![Aba Pedais](img/pedals.pt.png) |
 
 ## O que ele faz
 
@@ -32,8 +32,9 @@ Xbox.
 - Uma tecla ou um botão do volante liga e desliga tudo sem sair do jogo.
 - Câmbio manual de 2 a 7 marchas, com seu câmbio em H, com ou sem embreagem.
 - Overlay por cima do jogo com a marcha e, se quiser, o volante, os pedais e luzes de aviso.
+- Força e sensibilidade de cada pedal, e forças no volante: mola, peso, atrito e vibração.
 - [Extras opcionais](#recursos-opcionais): curvas personalizadas, troca pelas borboletas, piloto automático,
-  vibração do jogo no volante, botões do volante como teclas e mais.
+  botões do volante como teclas e mais.
 - Presets prontos para cada volante e os seus, que dá para compartilhar em arquivo.
 - Volta sozinho se o volante ou o controle for desconectado e reconectado.
 - Junta seu controle físico e o volante em um só controle.
@@ -121,8 +122,16 @@ Todos começam desligados. Enquanto você não mexer neles, o volante responde c
 | Ajustes | Suavização dos movimentos | Tira tremidas e saltos. Quanto maior, mais a direção demora a responder |
 | Ajustes | Compensação de folga | Para volantes com folga nas engrenagens: responde antes quando você muda de lado |
 | Ajustes | Sensibilidade para a esquerda / direita | Define a rapidez de cada lado |
-| Ajustes | Centro do volante | Ajuste fino do centro, área que conta como reto e uma mola que puxa o volante de volta |
-| Ajustes | Curvas personalizadas | Arraste cinco pontos para moldar a direção, o acelerador, o freio ou a embreagem |
+| Ajustes | O app ajusta o giro do próprio volante | O volante trava no fim do giro que você escolher, sem abrir o G HUB. Só para o Logitech G920 e o G923 (Xbox) |
+| Ajustes | Centro do volante | Ajuste fino do centro e área que conta como reto |
+| Ajustes | Curva personalizada | Arraste cinco pontos para moldar a direção |
+| Pedais | Força do pedal | Multiplica o quanto você pisa. Com 150%, 20% do freio já vale 30% |
+| Pedais | Sensibilidade | Curvas prontas, da mais suave à muito sensível, ou arraste cinco pontos para fazer a sua |
+| Pedais | Começo e limites | Ignora o começo do pedal, já começa em um valor ou nunca passa de outro |
+| Força | Mola | Puxa o volante de volta para o centro, com força e firmeza próprias |
+| Força | Peso e atrito | Deixam o volante mais pesado de girar |
+| Força | Vibração do jogo no volante | O volante treme quando o jogo vibra o controle |
+| Força | Manter as forças com o volante desligado | Para ele não ficar solto a pé e nos menus |
 | Câmbio | Embreagem progressiva | A força do motor diminui conforme você pisa, em vez de cortar de uma vez |
 | Câmbio | Trocar de marcha pelas borboletas | Substitui a alavanca. A ordem é ré, ponto morto, 1ª, 2ª e assim por diante |
 | Câmbio | Tempo de cada troca de marcha | O carro não acelera enquanto a marcha está trocando |
@@ -130,11 +139,12 @@ Todos começam desligados. Enquanto você não mexer neles, o volante responde c
 | Overlay | O que mostrar | Volante animado, ângulo, pedais, tempo de processamento e luzes de freio de mão, troca recusada e volante ligado. Dois temas, com tamanho, opacidade e posição |
 | Extras | Ligar e desligar o volante sozinho | Pisar no acelerador ou no freio liga. Andar com W, A, S, D ou com o analógico do controle desliga |
 | Extras | Piloto automático | Segura o acelerador onde está até você frear, pisar na embreagem ou apertar o botão de novo |
-| Extras | Vibração do jogo no volante | O volante treme quando o jogo vibra o controle |
 
 ![Overlay nos dois temas](img/overlay.png)
 
-A mola e a vibração precisam de um volante com force feedback. Comece baixo e fique com as mãos no volante.
+A aba Força precisa de um volante com force feedback. Comece baixo, fique com as mãos no volante e use o botão de
+teste para sentir sem abrir o jogo. Esses ajustes substituem os do programa do volante, como o G HUB. Ele só precisa
+continuar instalado, porque o driver vem junto.
 
 ## Presets
 
@@ -152,11 +162,14 @@ A mola e a vibração precisam de um volante com force feedback. Comece baixo e 
 | Demora a responder no centro | Aumente "Compensar zona morta do jogo" |
 | O carro puxa para um lado | Deixe o volante reto e clique em "Marcar centro" na aba Dirigir. Para acertos pequenos, use "Ajuste fino do centro" |
 | A direção treme sozinha | Aumente um pouco a "Suavização dos movimentos" |
+| Preciso pisar forte demais | Aumente a "Força do pedal" na aba Pedais |
+| O freio trava fácil demais | Escolha uma sensibilidade mais suave ou diminua "Chegar no máximo a" do freio, na aba Pedais |
 
 ## Limitações
 
 - **Sem force feedback de verdade.** O jogo acha que está falando com um controle, então só manda vibração, nunca
-  a sensação da pista. O app consegue repassar essa vibração e puxar o volante para o centro.
+  a sensação da pista. O app consegue repassar essa vibração e somar mola, peso e atrito, que são iguais em qualquer
+  situação.
 - **Um aparelho USB por vez.** Pedais ou câmbio ligados ao PC com cabo próprio ainda não são lidos, só os que
   se conectam ao volante. São lidos os primeiros 32 botões.
 - **Jogos online.** Sistemas anti-cheat podem não aceitar controles virtuais. Use online por sua conta e risco.

@@ -22,9 +22,9 @@ Cyberpunk 2077, Mafia, Saints Row and Just Cause. Walk around with mouse and key
 press one key when you get in a car, and drive with the wheel. Any game that accepts an Xbox controller should
 work.
 
-| Drive | Gearbox | Settings |
+| Drive | Gearbox | Pedals |
 |---|---|---|
-| ![Drive tab](docs/img/drive.en.png) | ![Gearbox tab](docs/img/gearbox.en.png) | ![Settings tab](docs/img/settings.en.png) |
+| ![Drive tab](docs/img/drive.en.png) | ![Gearbox tab](docs/img/gearbox.en.png) | ![Pedals tab](docs/img/pedals.en.png) |
 
 ## Features
 
@@ -32,8 +32,9 @@ work.
 - One key or wheel button turns the wheel on and off without leaving the game.
 - Manual gearbox with 2 to 7 gears, using your H-pattern shifter, with or without the clutch.
 - Overlay on top of the game with the gear and, if you want, the wheel, pedals and warning lights.
-- [Optional extras](#optional-features): custom curves, paddle shifting, cruise control, game vibration on the
-  wheel, wheel buttons as keyboard keys and more.
+- Pedal strength and sensitivity, one by one, and wheel forces: spring, weight, friction and vibration.
+- [Optional extras](#optional-features): custom curves, paddle shifting, cruise control, wheel buttons as keyboard
+  keys and more.
 - Ready-made presets for each wheel, plus your own, which you can share as files.
 - Resumes by itself if the wheel or controller is unplugged and plugged back in.
 - Combines your physical controller and the wheel into a single controller.
@@ -121,8 +122,16 @@ All of these start turned off. Until you change them, the wheel responds exactly
 | Settings | Movement smoothing | Removes shaking and sudden jumps. The higher it is, the later the steering responds |
 | Settings | Backlash compensation | For wheels whose gears have some play, it responds sooner when you change direction |
 | Settings | Sensitivity to the left / right | Sets how fast each side turns |
-| Settings | Wheel center | Fine-tunes the center, sets how far still counts as straight, and adds a spring that pulls the wheel back |
-| Settings | Custom curves | Drag five points to shape the steering, accelerator, brake or clutch |
+| Settings | Let the app set the wheel's own rotation | The wheel itself stops at the rotation you choose, without opening G HUB. Only for the Logitech G920 and G923 (Xbox) |
+| Settings | Wheel center | Fine-tunes the center and sets how far still counts as straight |
+| Settings | Custom curve | Drag five points to shape the steering |
+| Pedals | Pedal strength | Multiplies how far you press. At 150%, 20% of the brake counts as 30% |
+| Pedals | Sensitivity | Ready-made curves from softer to very sensitive, or drag five points to make your own |
+| Pedals | Start and limits | Ignores the start of the pedal, starts straight at a value, or never goes above another |
+| Force | Spring | Pulls the wheel back to the center, with its own strength and stiffness |
+| Force | Wheel weight and friction | Make the wheel heavier to turn |
+| Force | Game vibration on the wheel | The wheel shakes when the game vibrates the controller |
+| Force | Keep the forces while the wheel is off | So the wheel isn't loose on foot and in menus |
 | Gearbox | Progressive clutch | Engine power fades as you press the pedal, instead of being cut all at once |
 | Gearbox | Shift with the paddles | Replaces the shifter. The order is reverse, neutral, 1st, 2nd and so on |
 | Gearbox | Time taken by each shift | The car doesn't accelerate while the gear is changing |
@@ -130,11 +139,12 @@ All of these start turned off. Until you change them, the wheel responds exactly
 | Overlay | What to show | Animated wheel, angle, pedals, processing time, and lights for handbrake, refused gear and wheel on. Two themes, with size, opacity and position |
 | Extras | Turn the wheel on and off automatically | Pressing the accelerator or brake turns it on. Moving with W, A, S, D or the controller's stick turns it off |
 | Extras | Cruise control | Holds the accelerator where it is until you brake, press the clutch or press the button again |
-| Extras | Game vibration on the wheel | The wheel shakes when the game vibrates the controller |
 
 ![Overlay in both themes](docs/img/overlay.png)
 
-The spring and the vibration need a wheel with force feedback. Start low and keep your hands on the wheel.
+The Force tab needs a wheel with force feedback. Start low, keep your hands on the wheel and use the test button to
+feel it without opening a game. These settings replace the ones in the wheel's software, such as G HUB. It only has to
+stay installed, because the driver comes with it.
 
 ## Presets
 
@@ -152,11 +162,14 @@ The spring and the vibration need a wheel with force feedback. Start low and kee
 | Slow to respond near the center | Raise "Compensate for the game's dead zone" |
 | The car pulls to one side | Straighten the wheel and click "Set center" in the Drive tab. For small corrections, use "Center fine-tuning" |
 | The steering shakes on its own | Raise "Movement smoothing" a little |
+| I have to press a pedal too hard | Raise "Pedal strength" in the Pedals tab |
+| The brakes lock too easily | Pick a softer sensitivity or lower "Never go above" for the brake, in the Pedals tab |
 
 ## Limitations
 
 - **No real force feedback.** The game thinks it is talking to a controller, so it only sends vibration, never
-  the feel of the road. The app can pass that vibration on and pull the wheel to the center.
+  the feel of the road. The app can pass that vibration on and add a spring, weight and friction, which are the same
+  in every situation.
 - **One USB device at a time.** Pedals or a shifter plugged into the PC with their own cable are not read yet,
   only those connected to the wheel. Only the first 32 buttons are read.
 - **Online games.** Anti-cheat systems may not accept virtual controllers. Use it online at your own risk.

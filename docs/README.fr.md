@@ -22,9 +22,9 @@ Dogs, Sleeping Dogs, Cyberpunk 2077, Mafia, Saints Row et Just Cause. Déplacez-
 souris (ou à la manette), appuyez sur une touche en montant en voiture et conduisez au volant. Tout jeu qui
 accepte une manette Xbox devrait fonctionner.
 
-| Conduire | Boîte de vitesses | Réglages |
+| Conduire | Boîte | Pédales |
 |---|---|---|
-| ![Onglet Conduire](img/drive.fr.png) | ![Onglet Boîte de vitesses](img/gearbox.fr.png) | ![Onglet Réglages](img/settings.fr.png) |
+| ![Onglet Conduire](img/drive.fr.png) | ![Onglet Boîte](img/gearbox.fr.png) | ![Onglet Pédales](img/pedals.fr.png) |
 
 ## Fonctionnalités
 
@@ -32,8 +32,9 @@ accepte une manette Xbox devrait fonctionner.
 - Une touche ou un bouton du volant active et désactive le tout sans quitter le jeu.
 - Boîte manuelle de 2 à 7 vitesses, avec votre levier en H, avec ou sans embrayage.
 - Overlay par-dessus le jeu avec la vitesse et, si vous voulez, le volant, les pédales et des voyants.
-- [Options en plus](#fonctions-facultatives) : courbes personnalisées, palettes, régulateur de vitesse, vibration
-  du jeu dans le volant, boutons du volant comme touches du clavier, etc.
+- Force et sensibilité de chaque pédale, et forces dans le volant : ressort, poids, friction et vibration.
+- [Options en plus](#fonctions-facultatives) : courbes personnalisées, palettes, régulateur de vitesse, boutons du
+  volant comme touches du clavier, etc.
 - Profils tout prêts pour chaque volant et les vôtres, à partager sous forme de fichiers.
 - Reprend tout seul si le volant ou la manette est débranché puis rebranché.
 - Combine votre manette physique et le volant en une seule manette.
@@ -87,7 +88,7 @@ manette virtuelle prend ainsi la première place, la seule que lisent certains j
 
 ## Boîte manuelle
 
-Choisissez le nombre de vitesses dans l'onglet **Boîte de vitesses** et activez-la là ou avec **F6**. Le
+Choisissez le nombre de vitesses dans l'onglet **Boîte** et activez-la là ou avec **F6**. Le
 total comprend la marche arrière, toujours en dernière position : 4 vitesses donnent 1re, 2e, 3e et marche
 arrière. Si une position du levier ne répond pas, cliquez sur son bouton dans le tableau et engagez la
 vitesse pour l'apprendre.
@@ -123,20 +124,29 @@ Toutes sont désactivées au départ. Tant que vous n'y touchez pas, le volant r
 | Réglages | Lissage des mouvements | Supprime tremblements et à-coups. Plus c'est haut, plus la direction réagit tard |
 | Réglages | Compensation du jeu mécanique | Pour les volants dont les engrenages ont du jeu : réagit plus tôt au changement de sens |
 | Réglages | Sensibilité vers la gauche / droite | Règle la rapidité de chaque côté |
-| Réglages | Centre du volant | Réglage fin du centre, zone considérée comme droite et ressort qui ramène le volant |
-| Réglages | Courbes personnalisées | Faites glisser cinq points pour façonner la direction, l'accélérateur, le frein ou l'embrayage |
-| Boîte de vitesses | Embrayage progressif | La puissance baisse à mesure que vous appuyez, au lieu d'être coupée d'un coup |
-| Boîte de vitesses | Changer avec les palettes | Remplace le levier. L'ordre est marche arrière, point mort, 1re, 2e, etc. |
-| Boîte de vitesses | Durée de chaque changement de vitesse | La voiture n'accélère pas pendant le changement |
+| Réglages | L'app règle la rotation du volant | Le volant se bloque à la rotation choisie, sans ouvrir G HUB. Seulement pour les Logitech G920 et G923 (Xbox) |
+| Réglages | Centre du volant | Réglage fin du centre et zone considérée comme droite |
+| Réglages | Courbe personnalisée | Faites glisser cinq points pour façonner la direction |
+| Pédales | Force de la pédale | Multiplie votre appui. À 150 %, 20 % du frein compte déjà pour 30 % |
+| Pédales | Sensibilité | Courbes toutes prêtes, de la plus douce à la très sensible, ou faites glisser cinq points pour créer la vôtre |
+| Pédales | Début et limites | Ignore le début de la pédale, commence directement à une valeur ou n'en dépasse jamais une autre |
+| Force | Ressort | Ramène le volant au centre, avec sa propre force et sa propre fermeté |
+| Force | Poids et friction | Rendent le volant plus lourd à tourner |
+| Force | Vibration du jeu dans le volant | Le volant tremble quand le jeu fait vibrer la manette |
+| Force | Garder les forces quand le volant est désactivé | Pour qu'il ne soit pas libre à pied et dans les menus |
+| Boîte | Embrayage progressif | La puissance baisse à mesure que vous appuyez, au lieu d'être coupée d'un coup |
+| Boîte | Changer avec les palettes | Remplace le levier. L'ordre est marche arrière, point mort, 1re, 2e, etc. |
+| Boîte | Durée de chaque changement de vitesse | La voiture n'accélère pas pendant le changement |
 | Boutons | Les boutons du volant appuient aussi sur des touches | Jusqu'à six boutons, pour les jeux dont certaines actions n'existent qu'au clavier |
 | Overlay | Quoi afficher | Volant animé, angle, pédales, temps de traitement et voyants de frein à main, de vitesse refusée et de volant activé. Deux thèmes, avec taille, opacité et position |
 | Extras | Activer et désactiver le volant automatiquement | Appuyer sur l'accélérateur ou le frein l'active. Bouger avec W, A, S, D ou le stick de la manette le désactive |
 | Extras | Régulateur de vitesse | Maintient l'accélérateur où il est jusqu'à ce que vous freiniez, débrayiez ou appuyiez de nouveau |
-| Extras | Vibration du jeu dans le volant | Le volant tremble quand le jeu fait vibrer la manette |
 
 ![Overlay dans les deux thèmes](img/overlay.png)
 
-Le ressort et la vibration demandent un volant à retour de force. Commencez bas et gardez les mains sur le volant.
+L'onglet Force demande un volant à retour de force. Commencez bas, gardez les mains sur le volant et utilisez le bouton
+de test pour le sentir sans ouvrir de jeu. Ces réglages remplacent ceux du logiciel du volant, comme G HUB. Il doit
+juste rester installé, car il contient le pilote.
 
 ## Profils
 
@@ -154,11 +164,14 @@ Le ressort et la vibration demandent un volant à retour de force. Commencez bas
 | Réaction tardive au centre | Augmentez « Compenser la zone morte du jeu » |
 | La voiture tire d'un côté | Remettez le volant droit et cliquez sur « Définir le centre » dans l'onglet Conduire. Pour de petites corrections, utilisez « Réglage fin du centre » |
 | La direction tremble toute seule | Augmentez un peu le « Lissage des mouvements » |
+| Je dois appuyer trop fort | Augmentez la « Force de la pédale » dans l'onglet Pédales |
+| Le frein bloque trop facilement | Choisissez une sensibilité plus douce ou baissez « Ne pas dépasser » pour le frein, dans l'onglet Pédales |
 
 ## Limites
 
 - **Pas de vrai retour de force.** Le jeu croit parler à une manette : il n'envoie que des vibrations, jamais les
-  sensations de la route. L'application peut transmettre ces vibrations et ramener le volant au centre.
+  sensations de la route. L'application peut transmettre ces vibrations et ajouter ressort, poids et friction, qui sont
+  les mêmes dans toutes les situations.
 - **Un seul appareil USB à la fois.** Les pédales ou le levier branchés au PC avec leur propre câble ne sont pas
   encore lus, seulement ceux reliés au volant. Seuls les 32 premiers boutons sont lus.
 - **Jeux en ligne.** Les systèmes anti-triche peuvent refuser les manettes virtuelles. En ligne, c'est à vos

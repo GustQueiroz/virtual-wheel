@@ -9,13 +9,15 @@ from pathlib import Path
 
 import dispositivos as disp
 import forca
+import logitech
 import volantes
 from atualizacao import versao_nova
 from compartilhar import REGRAS, exportar, importar, limpar_nome
 from idiomas import IDIOMAS, TEXTOS, ordinal, traduzir
-from mapeamento import (BOTOES_XBOX, CONFIG_PADRAO, CURVAS, EIXOS, NEUTRO, RETA, Direcao, Leitura, Pad,
-                        calibrar_pedal, direcao, direcional, interpolar, juntar, limites, marchas,
-                        montar, pedal, posicao_alavanca)
+from mapeamento import (BOTOES_XBOX, CONFIG_PADRAO, CURVAS, EIXOS, MODELOS_CURVA, NEUTRO, RESPOSTA,
+                        RESPOSTA_EMBREAGEM, RETA, Direcao, Leitura, Pad, calibrar_pedal, corrigir_giro,
+                        direcao, direcional, giro, giro_necessario, interpolar, juntar, limites, marchas,
+                        montar, pedal, posicao_alavanca, resposta)
 from motor import Motor
 from overlay import CANTOS, ITENS, TEMAS, Aparencia, Dados
 from presets import CHAVES, Presets, ler_json, migrar
@@ -34,6 +36,11 @@ def engatar(cfg, marcha):
 def curvas(**pontos):
     """Todas desligadas, menos as que vierem aqui."""
     return {n: {"ligada": n in pontos, "pontos": list(pontos.get(n, RETA))} for n in CURVAS}
+
+
+def respostas(**pedais):
+    """Todos os pedais normais, menos o que vier aqui."""
+    return {n: {**r, **pedais.get(n, {})} for n, r in CONFIG_PADRAO["resposta"].items()}
 
 
 def config(**k):
@@ -196,6 +203,38 @@ class PedaisECambio(unittest.TestCase):
         pad = montar(Leitura(eixos(z=32767, r=32767)), cfg)
         self.assertEqual(pad.rt, 0)
         self.assertAlmostEqual(pad.lt, 0.65 * 255, delta=2)
+
+    def test_forca_do_pedal(self):
+        cfg = config(resposta=respostas(freio={"forca": 150}, acelerador={"forca": 50}))
+        saida = [round(100 * resposta(t / 100, "freio", cfg)) for t in (0, 20, 50, 67, 100)]
+        self.assertEqual(saida, [0, 30, 75, 100, 100])
+        self.assertEqual(resposta(1, "acelerador", cfg), 0.5)
+        cfg["pedais"]["freio"] = {"eixo": "r", "solto": 0, "fundo": 1000}
+        self.assertAlmostEqual(montar(Leitura(eixos(r=218)), cfg).lt / 255, 0.3, places=2)  # 3% de folga
+
+    def test_comeco_piso_e_teto_do_pedal(self):
+        cfg = config(resposta=respostas(freio={"comeco": 20, "minimo": 30, "maximo": 80}))
+        saida = [round(100 * resposta(t / 100, "freio", cfg)) for t in (0, 20, 22, 60, 100)]
+        self.assertEqual(saida, [0, 0, 31, 55, 80])
+
+    def test_pedal_normal_nao_muda_nada_e_nenhum_ajuste_faz_ele_descer(self):
+        cfg = config()
+        for t in range(1001):
+            self.assertEqual(resposta(t / 1000, "freio", cfg), t / 1000)
+        for modelo in MODELOS_CURVA.values():
+            self.assertTrue(REGRAS["curvas"](curvas(freio=modelo)))
+        self.assertEqual(MODELOS_CURVA["sensivel"][0], 30)
+        for _ in range(150):
+            nome = random.choice(list(CONFIG_PADRAO["resposta"]))
+            faixas = RESPOSTA_EMBREAGEM if nome == "embreagem" else RESPOSTA
+            cfg["resposta"] = respostas(**{nome: {k: random.randint(*f) for k, f in faixas.items()}})
+            cfg["curvas"] = curvas(**{nome: random.choice(list(MODELOS_CURVA.values()))})
+            self.assertTrue(REGRAS["resposta"](cfg["resposta"]))
+            s = [resposta(t / 500, nome, cfg) for t in range(501)]
+            self.assertTrue(all(b >= a - 1e-12 for a, b in zip(s, s[1:])), cfg["resposta"][nome])
+            self.assertEqual((s[0], max(s) <= 1), (0, True))
+            if nome == "embreagem":
+                self.assertGreater(s[-1], 0.5)  # sempre dá para trocar de marcha
 
     def test_embreagem_progressiva(self):
         cfg = config(cambio_manual=True, embreagem_progressiva=True)
@@ -801,13 +840,18 @@ class Opcionais(ComMotor):
 
 
 class ForcaFalsa:
+    recusa = ()
+
     def __init__(self, registro, erro=None):
         self.registro = registro
         if erro:
             raise erro
 
     def aplicar(self, nome, dados):
-        self.registro.append((nome, dados.forca if nome == "onda" else dados.limite_direita))
+        if nome in self.recusa:
+            raise forca.SemForca
+        self.registro.append((nome, dados.forca if nome == "vibracao" else dados.direita
+                              if nome in ("peso", "atrito") else dados.limite_direita))
 
     def parar(self, nome):
         self.registro.append(("parar", nome))
@@ -839,14 +883,14 @@ class ForcaNoVolante(unittest.TestCase):
         self.m.cfg["vibracao"], self.m.ligado = 50, False
         self.assertEqual(self._passo(), [])
         self.m.ligado = True
-        self.assertEqual((self._passo(), self.f.estado), ([("onda", 0)], "forca_ok"))
+        self.assertEqual((self._passo(), self.f.estado), ([("vibracao", 0)], "forca_ok"))
         self.assertEqual(self._passo(), [])  # nada mudou
         self.virtual.motores = 255, 0
-        self.assertEqual(self._passo(), [("onda", 5000)])
+        self.assertEqual(self._passo(), [("vibracao", 5000)])
         self.m.cfg["mola"] = 30
         self.assertEqual(self._passo(), [("mola", 3000)])
         self.m.cfg["vibracao"] = 0
-        self.assertEqual(self._passo(), [("parar", "onda")])
+        self.assertEqual(self._passo(), [("parar", "vibracao")])
         self.m.ligado = False
         self.assertEqual(self._passo(), [("fechar",)])
 
@@ -864,11 +908,188 @@ class ForcaNoVolante(unittest.TestCase):
         self._passo()
         self.assertEqual(self.f.estado, "forca_ok")
 
+    def test_efeito_recusado_nao_desliga_os_outros(self):
+        self.addCleanup(setattr, ForcaFalsa, "recusa", ())
+        ForcaFalsa.recusa = ("peso",)
+        self.m.cfg.update(peso=40, atrito=20)
+        self.assertEqual((self._passo(), self.f.estado), ([("atrito", 2000)], "forca_ok"))
+        self.assertEqual((self._passo(), self.f.recusados), ([], ("peso",)))
+        self.m.cfg["atrito"] = 0  # sobrou só o recusado
+        self._passo()
+        self.assertEqual((self.registro[-1], self.f.estado), (("fechar",), "forca_sem"))
+
+    def test_forca_geral_diminui_todas(self):
+        self.m.cfg.update(mola=50, peso=40, atrito=20, vibracao=100, forca_geral=50)
+        self.virtual.motores = 255, 0
+        self.assertEqual(dict(self._passo()), dict(mola=2500, peso=2000, atrito=1000, vibracao=5000))
+        self.m.cfg["forca_geral"] = 0
+        self.assertEqual((self._passo(), self.f.estado), ([("fechar",)], ""))
+
+    def test_forcas_com_o_volante_desligado(self):
+        self.virtual.motores, self.m.ligado = (255, 0), False
+        self.m.cfg.update(mola=50, vibracao=100)
+        self.assertEqual(self._passo(), [])
+        self.m.cfg["forca_sempre"] = True
+        self.assertEqual(self._passo(), [("mola", 5000)])  # a pé, a vibração não passa
+        self.m.leitura = None
+        self.assertEqual(self._passo(), [("fechar",)])
+
+    def test_teste_funciona_sem_jogo_e_acaba_sozinho(self):
+        self.m.ligado = False
+        self.m.cfg.update(mola=50, vibracao=40)
+        self.f.testar()
+        self.assertEqual(self._passo(), [("mola", 5000), ("vibracao", 4000)])
+        self.agora += 2
+        self.assertEqual(self._passo(), [("vibracao", 0)])
+        self.agora += 9
+        self.assertEqual(self._passo(), [("fechar",)])
+        self.m.leitura = None  # ninguém mexeu no volante ainda
+        self.f.testar()
+        self.assertEqual(self._passo(), [("mola", 5000), ("vibracao", 4000)])
+        self.m.volante.conectado = False
+        self.assertEqual(self._passo(), [("fechar",)])
+
+    def test_firmeza_e_giro_real_da_mola(self):
+        mola = forca.mola(config(mola=30))
+        self.assertEqual((mola.direita, mola.limite_direita), (6000, 3000))
+        mola = forca.mola(config(mola=30, mola_firmeza=100, forca_geral=50, centro_ajuste=18), 360)
+        self.assertEqual((mola.direita, mola.limite_direita, mola.centro), (5000, 1500, 1000))
+
     def test_mola_segue_o_centro_escolhido(self):
         cfg = config(mola=50, centro=32767 + 3277, centro_ajuste=-45, centro_neutro=4.5)
         mola = forca.mola(cfg)
         self.assertEqual((mola.centro, mola.limite_direita, mola.folga), (0, 5000, 100))
         self.assertEqual(forca.onda((0, 255), 100).forca, 6000)
+
+
+class CanalFalso:
+    def __init__(self, giro=900):
+        self.giro, self.registro, self.falhar = giro, [], False
+
+    def ler(self):
+        if self.falhar:
+            raise OSError
+        return self.giro
+
+    def definir(self, graus):
+        self.ler()
+        self.giro = graus
+        self.registro.append(graus)
+
+    def fechar(self):
+        self.registro.append("fechou")
+
+
+class GiroPeloApp(unittest.TestCase):
+    def setUp(self):
+        self.agora, self.canal = 100.0, CanalFalso()
+        self.volante = FalsoVolante()
+        self.volante.aparelho, self.volante.leitura = volantes.G920, Leitura(eixos())
+        self.m = Motor(config(giro_pelo_app=True), self.volante, FalsoVirtual, lambda i: None, lambda t: False)
+        self.g = logitech.Giro(self.m, lambda _aparelho: self.canal, lambda: self.agora)
+
+    def _passar(self, vezes=3):
+        for _ in range(vezes):
+            self.g.passo()
+            self.agora += 0.3
+
+    def test_segue_a_regua_confere_e_devolve(self):
+        self.g.passo()
+        self.assertEqual(self.canal.registro, [])  # a régua ainda pode estar andando
+        self._passar()
+        self.assertEqual((self.canal.registro, self.m.giro_real, self.g.estado), ([360], 360, "giro_ok"))
+        self.canal.giro = 900  # outro programa mudou
+        self._passar(8)
+        self.assertEqual(self.canal.registro, [360, 360])
+        self.m.cfg.update(graus_total=600, centro=32730)  # meio grau fora do zero
+        self._passar()
+        self.assertEqual(self.canal.registro[-1], 600)
+        self.m.cfg["graus_total"] = 90  # menos do que o volante aceita
+        self._passar()
+        self.assertEqual((self.canal.registro[-1], self.g.estado), (180, "giro_ok"))
+        self.m.cfg["giro_pelo_app"] = False
+        self._passar()
+        self.assertEqual((self.canal.registro[-2:], self.m.giro_real, self.g.estado), ([900, "fechou"], None, ""))
+
+    def test_sem_a_opcao_ou_em_outro_volante_nem_abre(self):
+        self.m.cfg["giro_pelo_app"] = False
+        self._passar()
+        self.m.cfg["giro_pelo_app"], self.volante.aparelho = True, "046D:C24F"
+        self._passar()
+        self.assertEqual((self.canal.registro, self.m.giro_real), ([], None))
+
+    def test_volante_que_nao_responde_e_cabo_solto(self):
+        self.canal.falhar = True
+        self._passar()
+        self.assertEqual((self.g.estado, self.m.giro_real), ("giro_sem", None))
+        self.canal.falhar = False
+        self._passar(8)
+        self.assertEqual((self.g.estado, self.m.giro_real), ("giro_ok", 360))
+        self.volante.conectado = False
+        self._passar(1)
+        self.assertEqual((self.g.estado, self.m.giro_real), ("", None))
+
+    def test_angulo_continua_certo_com_qualquer_giro(self):
+        cfg = config(centro=32767 + 1000)
+        for graus in (-170, -45, 0, 90, 179):
+            certo = giro(32767 + graus / 450 * 32767, cfg)
+            menor = corrigir_giro(Leitura(eixos(x=32767 + graus / 180 * 32767)), 360, cfg)
+            self.assertAlmostEqual(giro(menor.eixos["x"], cfg), certo, places=6)
+        leitura = Leitura(eixos())
+        self.assertIs(corrigir_giro(leitura, None, cfg), leitura)
+        self.volante.leitura, self.m.giro_real = Leitura(eixos(x=65535)), 360
+        self.m.passo()
+        self.assertEqual(round(giro(self.m.leitura.eixos["x"], self.m.cfg)), 180)
+
+    def test_giro_necessario_alcanca_os_dois_lados(self):
+        self.assertEqual(giro_necessario(config()), 360)
+        for opcoes in (dict(centro_ajuste=12), dict(sens_esquerda=50), dict(sens_direita=200, sens_esquerda=200),
+                       dict(centro=32767 - 900, centro_neutro=5, sens_direita=80)):
+            cfg = config(**opcoes)
+            fim = giro_necessario(cfg) / 2 / 450 * 32767
+            lados = [abs(direcao(32767 + v, cfg)) for v in (fim, -fim)]
+            self.assertAlmostEqual(min(lados), 1, places=2, msg=opcoes)
+            antes = [abs(direcao(32767 + v * 0.98, cfg)) for v in (fim, -fim)]
+            self.assertLess(min(antes), 1, opcoes)
+
+    def test_conversa_com_o_volante(self):
+        class Volante(logitech.CanalLogitech):
+            """Responde como o G920: o recurso de força é o 11 e cada pedido volta com os mesmos números."""
+            graus, fila, recusar = 900, (), False
+
+            def _transferir(self, funcao, dados, segundos):
+                if funcao is disp.kernel32.WriteFile:
+                    self.pedido = bytes(dados)
+                    relatorio, aparelho, recurso, chamada, *dados = self.pedido
+                    if recurso == 0:
+                        dados = [11 if dados[:2] == [0x81, 0x23] else 0]
+                    elif chamada >> 4 == 6:
+                        self.graus = dados[0] << 8 | dados[1]
+                    elif chamada >> 4 == 5:
+                        dados = list(self.graus.to_bytes(2, "big"))
+                    certa = [relatorio, aparelho, recurso, chamada, *dados]
+                    if self.recusar:
+                        certa = [relatorio, aparelho, 0xFF, recurso, chamada, 2]
+                    self.fila = [[relatorio, aparelho, 3, 0x51, 9, 9], certa]  # a primeira é do G HUB
+                    return True
+                if not self.fila:
+                    return False
+                resposta = self.fila.pop(0)
+                dados[:len(resposta)] = resposta
+                return True
+
+        antes = logitech._canais
+        self.addCleanup(setattr, logitech, "_canais", antes)
+        logitech._canais = lambda _aparelho: [("NUL", 64, 64)]
+        canal = Volante(volantes.G920)
+        self.addCleanup(canal.fechar)
+        self.assertEqual((canal.ler(), canal.pedido[:4].hex()), (900, "12ff0b5b"))
+        canal.definir(540)
+        self.assertEqual((canal.pedido[:6].hex(), canal.ler()), ("12ff0b6b021c", 540))
+        canal.recusar = True
+        self.assertRaises(logitech.SemGiro, canal.ler)
+        logitech._canais = lambda _aparelho: []
+        self.assertRaises(logitech.SemGiro, Volante, volantes.G920)
 
 
 class VersaoNova(unittest.TestCase):
@@ -1097,6 +1318,10 @@ class Compartilhar(unittest.TestCase):
                              {**curvas(), "freio": {"ligada": 1, "pontos": list(RETA)}},
                              {**curvas(), "freio": {"ligada": True, "pontos": [0, 100]}}],
                      teclas=[[], [[None, ""]] * 7, [[1, "Win"]] * 6, [[1]] * 6, [[99, "A"]] * 6],
+                     resposta=[{}, None, respostas(freio={"forca": 0}), respostas(freio={"outra": 1}),
+                               respostas(embreagem={"forca": 50}), respostas(embreagem={"maximo": 10}),
+                               respostas(freio={"minimo": None})],
+                     forca_geral=[-5], peso=[101], atrito=["1"], mola_firmeza=[200], forca_sempre=[1],
                      mola=[-1, 101], vibracao=[1000], freio_de_mao=["", "ZZ", None], tempo_troca=[9],
                      sens_esquerda=[0], centro_neutro=[45], suavizacao=[-5, 1e9], tecla_piloto=["W"])
         for chave, valores in ruins.items():
@@ -1136,11 +1361,14 @@ class Idiomas(unittest.TestCase):
         app, abas = (Path(__file__).with_name(n).read_text(encoding="utf-8") for n in ("app.py", "abas.py"))
         usadas = set(re.findall(r'self\.t\("(\w+)"', app + abas))
         usadas |= set(re.findall(r'_estado\(self\.\w+, "(\w+)"', app))
-        usadas |= set(re.findall(r'_(?:opcao|dica|titulo|ajuste)\(f, "(\w+)"', abas))
+        usadas |= set(re.findall(r'_(?:opcao|dica|titulo|ajuste)\((?:f|linha), "(\w+)"', abas))
         usadas |= {f"{c}_dica" for c, resto in re.findall(r'_ajuste\(f, "(\w+)"(.*)', abas)
                    if "dica=False" not in resto}
         usadas |= {c for par in re.findall(r'_atalho\(f, "(\w+)", "(\w+)"', abas) for c in par}
         usadas |= {f"overlay_{c}" for c in Aparencia._fields if c != "itens"}
+        usadas |= {f"pedal_{campo}{x}" for campo in RESPOSTA for x in ("", "_dica")}
+        usadas |= {f"modelo_{m}" for m in (*MODELOS_CURVA, "minha")} | {*forca.FORCAS, "em_auto", "em_zero"}
+        usadas |= {"forca_ok", "forca_sem", "forca_ocupado", "giro_ok", "giro_sem"}
         usadas |= {f"item_{i}" for i in ITENS} | {f"tema_{x}" for x in TEMAS} | set(CURVAS)
         self.assertGreater(len(usadas), 120)
         self.assertEqual(usadas - set(TEXTOS), set())
@@ -1171,9 +1399,10 @@ class Publicacao(unittest.TestCase):
 
     def test_tudo_que_e_novo_comeca_desligado(self):
         for chave in ("auto_ligar", "borboletas", "piloto", "teclado", "embreagem_progressiva", "vibracao",
-                      "mola", "suavizacao", "folga", "centro_ajuste", "centro_neutro", "tempo_troca"):
+                      "mola", "peso", "atrito", "forca_sempre", "giro_pelo_app", "suavizacao", "folga", "centro_ajuste", "centro_neutro", "tempo_troca"):
             self.assertFalse(CONFIG_PADRAO[chave], chave)
         self.assertFalse(any(c["ligada"] for c in CONFIG_PADRAO["curvas"].values()))
+        self.assertEqual(CONFIG_PADRAO["forca_geral"], 100)
 
     def test_idioma_do_windows_e_um_dos_disponiveis(self):
         self.assertIn(disp.idioma_do_windows(), IDIOMAS)

@@ -17,11 +17,17 @@ BOTOES_XBOX = {
 MIN_MARCHAS, MAX_MARCHAS = 2, 7  # contando a ré, que é sempre a última
 CURVAS = ("direcao", "acelerador", "freio", "embreagem")
 RETA = (20, 40, 60, 80, 100)  # saída, em %, com 20, 40, 60, 80 e 100% de entrada
+MODELOS_CURVA = {"normal": RETA, "suave": (12, 27, 45, 69, 100), "sensivel": (30, 52, 70, 86, 100),
+                 "muito": (45, 68, 84, 94, 100)}
+# (mínimo, máximo) de cada ajuste de pedal. Embreagem fraca demais nunca contaria como pisada.
+RESPOSTA = {"forca": (50, 300), "comeco": (0, 50), "minimo": (0, 50), "maximo": (50, 100)}
+RESPOSTA_EMBREAGEM = {"forca": (100, 300), "comeco": (0, 50)}
 
 CONFIG_PADRAO = {
     "centro": CENTRO,
     "graus_ghub": 900,        # giro configurado no programa do volante (G HUB, por exemplo)
     "graus_total": 360,       # giro, de batente a batente, que vira tudo no jogo
+    "giro_pelo_app": False,   # o app muda o giro do próprio volante (só alguns Logitech)
     "zona_morta_jogo": 20,    # % do analógico que o jogo ignora no centro
     "curva": 1.0,             # 1 = linear; maior = mais suave perto do centro
     "curvas": {nome: {"ligada": False, "pontos": list(RETA)} for nome in CURVAS},
@@ -31,9 +37,20 @@ CONFIG_PADRAO = {
     "sens_direita": 100,
     "centro_ajuste": 0,       # graus somados ao centro marcado
     "centro_neutro": 0,       # graus para cada lado do centro que ainda contam como reto
+    "forca_geral": 100,       # % de todas as forças abaixo
     "mola": 0,                # % da força que puxa o volante para o centro
+    "mola_firmeza": 0,        # % do quanto ela cresce a cada grau; 0 = conforme a força
+    "peso": 0,                # % de resistência, que cresce com a velocidade do giro
+    "atrito": 0,              # % de resistência, igual em qualquer velocidade
     "vibracao": 0,            # % da vibração do jogo que vai para o volante
+    "forca_sempre": False,    # manter mola, peso e atrito com o modo volante desligado
     "pedais": {"acelerador": None, "freio": None, "embreagem": None},
+    # O que muda entre pisar e o jogo receber, em %: multiplica, ignora o começo, piso e teto.
+    "resposta": {
+        "acelerador": {"forca": 100, "comeco": 0, "minimo": 0, "maximo": 100},
+        "freio": {"forca": 100, "comeco": 0, "minimo": 0, "maximo": 100},
+        "embreagem": {"forca": 100, "comeco": 0},
+    },
     "embreagem_vira": "",     # botão de Xbox apertado pela embreagem
     # Numeração usual do G920; a tela do app permite reaprender cada um.
     "botoes": {"A": 0, "B": 1, "X": 2, "Y": 3, "RB": 4, "LB": 5,
@@ -138,6 +155,27 @@ def giro(valor, cfg):
     return (valor - cfg["centro"]) / 32767 * (cfg["graus_ghub"] / 2)
 
 
+def desvio_do_centro(cfg):
+    """Graus entre o meio do sensor e o centro que o usuário escolheu."""
+    return (cfg["centro"] - CENTRO) / 32767 * (cfg["graus_ghub"] / 2) + cfg["centro_ajuste"]
+
+
+def giro_necessario(cfg):
+    """Giro, de batente a batente, com que o volante vira tudo para os dois lados."""
+    neutro, desvio = cfg["centro_neutro"], desvio_do_centro(cfg)
+    direita, esquerda = (neutro + (cfg["graus_total"] / 2 - neutro) * 100 / cfg[lado]
+                         for lado in ("sens_direita", "sens_esquerda"))
+    return round(2 * max(direita + desvio, esquerda - desvio))
+
+
+def corrigir_giro(leitura, giro_real, cfg):
+    """Passa a leitura para a escala de cfg["graus_ghub"], que é a de todas as contas."""
+    if not leitura or not giro_real or giro_real == cfg["graus_ghub"]:
+        return leitura
+    x = CENTRO + (leitura.eixos["x"] - CENTRO) * giro_real / cfg["graus_ghub"]
+    return leitura._replace(eixos={**leitura.eixos, "x": x})
+
+
 def direcao(valor, cfg):
     """Posição do volante -> -1..1 no analógico, já compensando a zona morta do jogo."""
     graus = giro(valor, cfg) - cfg["centro_ajuste"]
@@ -191,9 +229,19 @@ def pressao(leitura, nome, cfg):
     return pedal(leitura.eixos[cal["eixo"]], cal) if cal else 0.0
 
 
+def resposta(pisado, nome, cfg):
+    """O quanto o pedal vale quando está pisado, os dois de 0 a 1."""
+    r = cfg["resposta"][nome]
+    comeco = r["comeco"] / 100
+    t = max(0.0, pisado - comeco) / (1 - comeco)
+    valor = min(1.0, _com_curva(cfg, nome, t) * (r["forca"] / 100))
+    minimo, maximo = r.get("minimo", 0) / 100, r.get("maximo", 100) / 100
+    # O piso entra aos poucos nos primeiros 2% do curso, para não dar tranco.
+    return min(1.0, t / 0.02) * minimo + (maximo - minimo) * valor
+
+
 def efeito(leitura, nome, cfg):
-    """O quanto o pedal vale, já com a curva dele."""
-    return _com_curva(cfg, nome, pressao(leitura, nome, cfg))
+    return resposta(pressao(leitura, nome, cfg), nome, cfg)
 
 
 def direcional(pov):

@@ -7,7 +7,9 @@ import atualizacao
 import dispositivos as disp
 from componentes import EditorCurva, Rolagem
 from idiomas import IDIOMAS, ordinal
-from mapeamento import (BOTOES_XBOX, CURVAS, MAX_MARCHAS, MIN_MARCHAS, limites, marchas)
+from logitech import ACEITAM
+from mapeamento import (BOTOES_XBOX, MAX_MARCHAS, MIN_MARCHAS, MODELOS_CURVA, RESPOSTA,
+                        RESPOSTA_EMBREAGEM, limites, marchas)
 from overlay import CANTOS, ITENS, TEMAS
 from painel import Painel
 from tema import AZUL, CINZA, FONTE
@@ -33,8 +35,9 @@ class Abas:
         return self.t("tecla_espaco") if nome == "Space" else nome
 
     def _montar_tela(self):
-        self.b_botoes, self._vars, self._rolagens, self._a_montar, self._l_forca = {}, {}, {}, {}, []
-        self.l_marcha = self.l_embreagem = self.l_apertado = self.editor = None
+        self.b_botoes, self._vars, self._rolagens, self._a_montar = {}, {}, {}, {}
+        self.l_marcha = self.l_embreagem = self.l_apertado = self.l_forca = self.l_giro = None
+        self.editor = self.editor_pedal = self.l_pedal = None
         self._na_tela.clear()
         self._barra_presets()
         self._rodape()
@@ -42,7 +45,8 @@ class Abas:
         abas.pack(fill="both", expand=True, padx=14, pady=(8, 0))
         self._aba_dirigir(abas)
         for i, (chave, montar) in enumerate((
-                ("aba_ajustes", self._aba_ajustes), ("aba_cambio", self._aba_cambio),
+                ("aba_ajustes", self._aba_ajustes), ("aba_pedais", self._aba_pedais),
+                ("aba_forca", self._aba_forca), ("aba_cambio", self._aba_cambio),
                 ("aba_botoes", self._aba_botoes), ("aba_overlay", self._aba_overlay),
                 ("aba_extras", self._aba_extras)), 1):
             self._rolagens[i], self._a_montar[i] = Rolagem(abas), montar
@@ -108,25 +112,32 @@ class Abas:
         ttk.Checkbutton(pai, text=self.t(chave), variable=v,
                         command=lambda: gravar(chave, v.get())).pack(anchor="w")
 
-    def _ajuste(self, pai, chave, minimo, maximo, passo, formato, dica=True, zero=False, ao_mudar=None):
-        """Régua de um ajuste. zero: em 0, mostra "desligado" no lugar do número."""
-        def texto(v):
-            return self.t("em_zero") if zero and v == 0 else formato.format(v)
+    def _ajuste(self, pai, chave, minimo, maximo, passo, formato, dica=True, zero="", ao_mudar=None):
+        """Régua de um ajuste de self.cfg."""
+        def mudar(v):
+            self.cfg[chave] = v
+            if ao_mudar:
+                ao_mudar()
+        self._regua(pai, chave, self.cfg[chave], (minimo, maximo, passo), formato, mudar, dica, zero)
 
+    def _regua(self, pai, chave, atual, faixa, formato, mudar, dica=True, zero=""):
+        """zero: chave do texto que aparece no lugar do número quando ele é 0."""
+        def texto(v):
+            return self.t(zero) if zero and v == 0 else formato.format(v)
+
+        minimo, maximo, passo = faixa
         linha = ttk.Frame(pai)
         linha.pack(fill="x")
         ttk.Label(linha, text=self.t(chave)).pack(side="left")
-        valor = ttk.Label(linha, text=texto(self.cfg[chave]))
+        valor = ttk.Label(linha, text=texto(atual))
         valor.pack(side="right")
 
         def mudou(posicao):
             v = round(round(float(posicao) / passo) * passo, 2)
             valor.config(text=texto(v))
-            self.cfg[chave] = v
-            if ao_mudar:
-                ao_mudar()
+            mudar(v)
 
-        escala = ttk.Scale(pai, from_=minimo, to=maximo, value=self.cfg[chave], command=mudou)
+        escala = ttk.Scale(pai, from_=minimo, to=maximo, value=atual, command=mudou)
         escala.pack(fill="x", pady=(0, 0 if dica else 8))
         escala.bind("<ButtonRelease-1>", lambda _e: self._salvar())
         escala.bind("<KeyRelease>", lambda _e: self._salvar())
@@ -155,12 +166,6 @@ class Abas:
         self._lista(f, 0, tecla, ["", *disp.TECLAS])
         ttk.Label(f, text=self.t(botao)).grid(row=1, column=0, sticky="w")
         self._botao_aprender(f, nome, 1, 1)
-
-    def _estado_forca(self, pai):
-        """O aviso só ocupa lugar quando tem o que dizer; quem o mostra é o _atualizar."""
-        acima = pai.pack_slaves()[-1]
-        rotulo = tk.Label(pai, anchor="w", justify="left", font=(FONTE, 9), wraplength=LARGURA_TEXTO)
-        self._l_forca.append((rotulo, acima))
 
     # ------------------------------------------------------------ abas
 
@@ -208,37 +213,104 @@ class Abas:
 
         self._titulo(f, "direcao")
         self._ajuste(f, "graus_total", 90, 1080, 10, "{:.0f}°")
+        if self.cfg["aparelho"] in ACEITAM:
+            linha = ttk.Frame(f)
+            linha.pack(fill="x")
+            self.l_giro = tk.Label(linha, font=(FONTE, 9))
+            self.l_giro.pack(side="right")
+            self._opcao(linha, "giro_pelo_app")
+            self._dica(f, "giro_pelo_app_dica")
         self._ajuste(f, "graus_ghub", 40, 1080, 10, "{:.0f}°")
         self._ajuste(f, "zona_morta_jogo", 0, 40, 1, "{:.0f}%")
         self._ajuste(f, "curva", 1.0, 2.5, 0.1, "{:.1f}")
-        self._ajuste(f, "suavizacao", 0, 200, 5, "{:.0f} ms", zero=True)
-        self._ajuste(f, "folga", 0, 10, 0.5, "{:.1f}°", zero=True)
+        self._ajuste(f, "suavizacao", 0, 200, 5, "{:.0f} ms", zero="em_zero")
+        self._ajuste(f, "folga", 0, 10, 0.5, "{:.1f}°", zero="em_zero")
         self._ajuste(f, "sens_esquerda", 50, 200, 5, "{:.0f}%", dica=False)
         self._ajuste(f, "sens_direita", 50, 200, 5, "{:.0f}%")
 
         self._titulo(f, "sec_centro")
         self._ajuste(f, "centro_ajuste", -20, 20, 0.5, "{:+.1f}°")
-        self._ajuste(f, "centro_neutro", 0, 10, 0.5, "{:.1f}°", zero=True)
-        self._ajuste(f, "mola", 0, 100, 5, "{:.0f}%", zero=True)
-        self._estado_forca(f)
+        self._ajuste(f, "centro_neutro", 0, 10, 0.5, "{:.1f}°", zero="em_zero")
 
-        self._titulo(f, "sec_curvas")
+        self._titulo(f, "sec_curva")
         linha = ttk.Frame(f)
         linha.pack(fill="x", pady=(0, 8))
-        self.c_curva = ttk.Combobox(linha, state="readonly", width=14, values=[self.t(c) for c in CURVAS])
-        self.c_curva.current(CURVAS.index(self.curva_vista))
-        self.c_curva.pack(side="left", padx=(0, 12))
-        self.c_curva.bind("<<ComboboxSelected>>", lambda _e: self._ver_curva(
-            CURVAS[self.c_curva.current()]))
         self.v_curva = tk.BooleanVar()
         ttk.Checkbutton(linha, text=self.t("curva_usar"), variable=self.v_curva,
-                        command=lambda: self._mudar_curva(ligada=self.v_curva.get())).pack(side="left")
-        ttk.Button(linha, text=self.t("curva_reta"), command=self._endireitar_curva).pack(side="right")
-        self.editor = EditorCurva(f, lambda pontos: self._mudar_curva(pontos=pontos, salvar=False),
-                                  self._salvar)
+                        command=lambda: self._mudar_curva("direcao", ligada=self.v_curva.get())).pack(
+                            side="left")
+        ttk.Button(linha, text=self.t("curva_reta"), command=lambda: self._mudar_curva(
+            "direcao", pontos=list(MODELOS_CURVA["normal"]))).pack(side="right")
+        self.editor = EditorCurva(
+            f, lambda pontos: self._mudar_curva("direcao", salvar=False, pontos=pontos), self._salvar)
         self.editor.pack(anchor="w", pady=(0, 6))
-        self._dica(f, "curvas_dica")
-        self._ver_curva(self.curva_vista)
+        self._dica(f, "curva_direcao_dica")
+        self._ver_curva()
+
+    def _aba_pedais(self, f):
+        linha = ttk.Frame(f)
+        linha.pack(fill="x", pady=(0, 14))
+        self.b_pedais = {}
+        for coluna, nome in enumerate(PEDAIS):
+            b = self.b_pedais[nome] = ttk.Button(linha, text=self.t(nome),
+                                                 command=lambda n=nome: self._escolher_pedal(n))
+            b.grid(row=0, column=coluna, sticky="ew", padx=(0 if coluna == 0 else 6, 0))
+            linha.columnconfigure(coluna, weight=1, uniform="pedal")
+        self.q_pedal = ttk.Frame(f)
+        self.q_pedal.pack(fill="x")
+        self._escolher_pedal(self.pedal_visto)
+
+    def _montar_pedal(self, f, nome):
+        """Os ajustes de um pedal. Eles são refeitos cada vez que se escolhe outro."""
+        ajuste = self.cfg["resposta"][nome]
+        faixas = RESPOSTA_EMBREAGEM if nome == "embreagem" else RESPOSTA
+
+        def regua(campo, **opcoes):
+            faixa = *faixas[campo], 10 if campo == "forca" else 1
+            self._regua(f, f"pedal_{campo}", ajuste[campo], faixa, "{:.0f}%",
+                        lambda v: self._mudar_resposta(campo, v), **opcoes)
+
+        regua("forca")
+        linha = ttk.Frame(f)
+        linha.pack(fill="x", pady=(0, 8))
+        ttk.Label(linha, text=self.t("pedal_sensibilidade")).pack(side="left")
+        self.c_modelo = c = ttk.Combobox(linha, state="readonly", width=18,
+                                         values=[self.t(f"modelo_{m}") for m in MODELOS_CURVA])
+        c.bind("<<ComboboxSelected>>", lambda _e: self._escolher_modelo(list(MODELOS_CURVA)[c.current()]))
+        c.pack(side="right")
+        self.editor_pedal = EditorCurva(
+            f, lambda pontos: self._mudar_curva(nome, salvar=False, ligada=True, pontos=pontos), self._salvar)
+        self.editor_pedal.pack(anchor="w", pady=(0, 6))
+        self.l_pedal = tk.Label(f, anchor="w", justify="left", wraplength=LARGURA_TEXTO, font=(FONTE, 9),
+                                padx=0, bd=0)
+        self.l_pedal.pack(fill="x", pady=(0, 4))
+        self._dica(f, "curva_pedal_dica")
+        if nome == "acelerador":
+            self._dica(f, "pedal_marcha_dica")
+        elif nome == "embreagem":
+            self._dica(f, "pedal_embreagem_dica")
+        regua("comeco", zero="em_zero")
+        if nome != "embreagem":
+            regua("minimo", zero="em_zero")
+            regua("maximo")
+        ttk.Button(f, text=self.t("pedal_normal"), command=self._pedal_normal).pack(anchor="w", pady=(4, 0))
+        self._ver_pedal()
+
+    def _aba_forca(self, f):
+        self._dica(f, "forca_dica")
+        linha = ttk.Frame(f)
+        linha.pack(fill="x", pady=(0, 10))
+        ttk.Button(linha, text=self.t("forca_testar"), command=lambda: self.forca.testar()).pack(side="left")
+        self.l_forca = tk.Label(linha, justify="left", font=(FONTE, 9), wraplength=310)
+        self.l_forca.pack(side="left", padx=(12, 0))
+        self._ajuste(f, "forca_geral", 0, 100, 5, "{:.0f}%", zero="em_zero")
+        self._ajuste(f, "mola", 0, 100, 5, "{:.0f}%", zero="em_zero")
+        self._ajuste(f, "mola_firmeza", 0, 100, 5, "{:.0f}%", zero="em_auto")
+        self._ajuste(f, "peso", 0, 100, 5, "{:.0f}%", zero="em_zero")
+        self._ajuste(f, "atrito", 0, 100, 5, "{:.0f}%", zero="em_zero")
+        self._ajuste(f, "vibracao", 0, 100, 5, "{:.0f}%", zero="em_zero")
+        self._opcao(f, "forca_sempre")
+        self._dica(f, "forca_sempre_dica")
 
     def _aba_cambio(self, f):
         self._opcao(f, "cambio_manual")
@@ -281,7 +353,7 @@ class Abas:
                   text=self.t("cambio_dica")).pack(anchor="w", pady=10)
 
         self._ajuste(f, "tempo_neutro", 0.3, 3.0, 0.1, "{:.1f} s")
-        self._ajuste(f, "tempo_troca", 0, 1, 0.05, "{:.2f} s", zero=True)
+        self._ajuste(f, "tempo_troca", 0, 1, 0.05, "{:.2f} s", zero="em_zero")
         self._atalho(f, "tecla_cambio", "botao_cambio", "(cambio)")
 
     def _limite(self, pai, i):
@@ -374,9 +446,6 @@ class Abas:
         self._opcao(f, "piloto")
         self._dica(f, "piloto_dica", 4)
         self._atalho(f, "tecla_piloto", "botao_piloto", "(piloto)")
-        ttk.Frame(f, height=14).pack()
-        self._ajuste(f, "vibracao", 0, 100, 5, "{:.0f}%", zero=True)
-        self._estado_forca(f)
         ttk.Frame(f, height=14).pack()
         self._opcao(f, "juntar_controle")
         self._dica(f, "juntar_controle_dica", 14)

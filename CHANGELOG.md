@@ -3,6 +3,25 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). The app shows its version in the bottom right corner.
 
+## [1.4.0] - 2026-12-26
+
+Until you change the new options, the wheel responds exactly as in 1.3.0.
+
+### Added
+
+- Pedals tab, with settings for each pedal: strength (at 150%, pressing 20% counts as 30%), ready-made sensitivity curves,
+  how much of the start to ignore, and the lowest and highest value sent to the game. A chart and a sentence show
+  what the game gets.
+- Force tab: overall force, spring stiffness, wheel weight and friction. A button tests the forces for 10 seconds
+  without a game, and they can stay on while the wheel is turned off in the app.
+- The app can set the rotation of the Logitech G920 and G923 (Xbox), so the wheel itself stops at full lock and G HUB
+  doesn't need to be configured. When the app closes, the wheel goes back to the angle set for its own software.
+
+### Changed
+
+- The spring and the game vibration moved to the Force tab, and the pedal curves to the Pedals tab.
+- If the wheel refuses one effect, the others keep working and the app says which one was refused.
+
 ## [1.3.0] - 2026-12-26
 
 Every new option starts turned off, except the notice about new versions.

@@ -60,7 +60,9 @@ TEXTOS = {
     # abas
     "aba_dirigir": ("Dirigir", "Drive", "Conducir", "Conduire"),
     "aba_ajustes": ("Ajustes", "Settings", "Ajustes", "Réglages"),
-    "aba_cambio": ("Câmbio", "Gearbox", "Cambio", "Boîte de vitesses"),
+    "aba_pedais": ("Pedais", "Pedals", "Pedales", "Pédales"),
+    "aba_forca": ("Força", "Force", "Fuerza", "Force"),
+    "aba_cambio": ("Câmbio", "Gearbox", "Cambio", "Boîte"),
     "aba_botoes": ("Botões", "Buttons", "Botones", "Boutons"),
     "aba_overlay": ("Overlay", "Overlay", "Overlay", "Overlay"),
     "aba_extras": ("Extras", "Extras", "Extras", "Extras"),
@@ -91,8 +93,8 @@ TEXTOS = {
         "You only do this once.",
         "{nome}: calibra los pedales aquí y enseña los botones en las pestañas Botones y Cambio. "
         "Solo se hace una vez.",
-        "{nome} : calibrez les pédales ici et apprenez les boutons dans les onglets Boutons et Boîte "
-        "de vitesses. Une seule fois suffit."),
+        "{nome} : calibrez les pédales ici et apprenez les boutons dans les onglets Boutons et "
+        "Boîte. Une seule fois suffit."),
     "virtual_ok": ("Controle virtual criado", "Virtual controller created",
                    "Mando virtual creado", "Manette virtuelle créée"),
     "virtual_driver": ("Falta instalar o driver ViGEmBus", "The ViGEmBus driver is not installed",
@@ -175,6 +177,19 @@ TEXTOS = {
                          "Lower = faster steering. For GTA, start at 360°.",
                          "Menor = dirección más rápida. Para GTA, empieza en 360°.",
                          "Plus bas = direction plus vive. Pour GTA, commencez à 360°."),
+    "giro_pelo_app": ("O app ajusta o giro do próprio volante", "Let the app set the wheel's own rotation",
+                      "La app ajusta el giro del propio volante", "L'app règle la rotation du volant"),
+    "giro_pelo_app_dica": (
+        "O volante passa a travar no fim do giro escolhido acima, sem abrir o G HUB. O ajuste de baixo "
+        "vira só o ângulo para onde ele volta quando o app fecha.",
+        "The wheel itself stops at the rotation chosen above, without opening G HUB. The setting below "
+        "becomes just the angle it goes back to when the app closes.",
+        "El volante se detiene al final del giro elegido arriba, sin abrir G HUB. El ajuste de abajo pasa "
+        "a ser solo el ángulo al que vuelve cuando se cierra la app.",
+        "Le volant se bloque à la rotation choisie ci-dessus, sans ouvrir G HUB. Le réglage ci-dessous "
+        "devient juste l'angle auquel il revient à la fermeture de l'app."),
+    "giro_ok": ("em {n}°", "at {n}°", "en {n}°", "à {n}°"),
+    "giro_sem": ("sem resposta", "no response", "sin respuesta", "pas de réponse"),
     "volante_usado": ("Volante usado", "Wheel in use", "Volante en uso", "Volant utilisé"),
     "volante_auto": ("Reconhecer sozinho", "Detect automatically", "Detectar automáticamente",
                      "Détection automatique"),
@@ -362,27 +377,147 @@ TEXTOS = {
                            "Degrees to each side of the center that don't steer at all.",
                            "Grados a cada lado del centro que no giran nada.",
                            "Degrés de chaque côté du centre qui ne braquent pas."),
-    "mola": ("Mola que puxa para o centro", "Spring that pulls to the center",
-             "Muelle que tira hacia el centro", "Ressort qui ramène au centre"),
-    "mola_dica": ("Só com o volante ligado no app. Comece baixo e segure o volante.",
-                  "Only while the wheel is on in the app. Start low and hold the wheel.",
-                  "Solo con el volante activado en la app. Empieza bajo y sujeta el volante.",
-                  "Seulement quand le volant est activé dans l'app. Commencez bas et tenez le volant."),
-    "sec_curvas": ("Curvas personalizadas", "Custom curves", "Curvas personalizadas",
-                   "Courbes personnalisées"),
+    "sec_curva": ("Curva personalizada", "Custom curve", "Curva personalizada", "Courbe personnalisée"),
     "curva_usar": ("Usar esta curva", "Use this curve", "Usar esta curva", "Utiliser cette courbe"),
     "curva_reta": ("Voltar à reta", "Reset to straight", "Volver a la recta", "Remettre droite"),
-    "curvas_dica": (
-        "Arraste os pontos. Para a direita é o quanto você pisa ou vira; para cima, o quanto o jogo "
-        "recebe. A curva da direção substitui a “Suavidade no centro”.",
-        "Drag the points. Left to right is how far you press or turn; bottom to top is what the game "
-        "gets. The steering curve replaces “Center smoothness”.",
-        "Arrastra los puntos. Hacia la derecha es cuánto pisas o giras; hacia arriba, cuánto recibe el "
-        "juego. La curva de la dirección sustituye a la “Suavidad en el centro”.",
+    "curva_direcao_dica": (
+        "Arraste os pontos. Para a direita é o quanto você vira; para cima, o quanto o jogo recebe. "
+        "Substitui a “Suavidade no centro”.",
+        "Drag the points. Left to right is how far you turn; bottom to top is what the game gets. "
+        "Replaces “Center smoothness”.",
+        "Arrastra los puntos. Hacia la derecha es cuánto giras; hacia arriba, cuánto recibe el juego. "
+        "Sustituye a la “Suavidad en el centro”.",
         "Faites glisser les points. Vers la droite : votre geste ; vers le haut : ce que reçoit le jeu. "
-        "La courbe de direction remplace la « Douceur au centre »."),
+        "Remplace la « Douceur au centre »."),
+
+    # aba Pedais
+    "pedal_forca": ("Força do pedal", "Pedal strength", "Fuerza del pedal", "Force de la pédale"),
+    "pedal_forca_dica": ("Multiplica o quanto você pisa. Com 150%, pisar 20% já vale 30%.",
+                         "Multiplies how far you press. At 150%, pressing 20% counts as 30%.",
+                         "Multiplica cuánto pisas. Con 150%, pisar un 20% ya vale un 30%.",
+                         "Multiplie votre appui. À 150 %, appuyer à 20 % compte déjà pour 30 %."),
+    "pedal_sensibilidade": ("Sensibilidade", "Sensitivity", "Sensibilidad", "Sensibilité"),
+    "modelo_normal": ("Normal", "Normal", "Normal", "Normale"),
+    "modelo_suave": ("Mais suave", "Softer", "Más suave", "Plus douce"),
+    "modelo_sensivel": ("Mais sensível", "More sensitive", "Más sensible", "Plus sensible"),
+    "modelo_muito": ("Muito sensível", "Very sensitive", "Muy sensible", "Très sensible"),
+    "modelo_minha": ("Personalizada", "Custom", "Personalizada", "Personnalisée"),
+    "pedal_resumo": (
+        "Pisando 20%, o jogo recebe {a}%. Pisando 50%, recebe {b}%. O máximo, {topo}%, vem com {cheio}% "
+        "do pedal.",
+        "At 20% of the pedal the game gets {a}%. At 50%, {b}%. The maximum, {topo}%, comes at {cheio}% "
+        "of the pedal.",
+        "Pisando el 20%, el juego recibe {a}%. Con el 50%, {b}%. El máximo, {topo}%, llega con el "
+        "{cheio}% del pedal.",
+        "À 20 % de la pédale, le jeu reçoit {a} %. À 50 %, {b} %. Le maximum, {topo} %, arrive à "
+        "{cheio} % de la pédale."),
+    "pedal_sem": ("Este pedal ainda não foi calibrado: faça isso na aba Dirigir.",
+                  "This pedal is not calibrated yet: do it in the Drive tab.",
+                  "Este pedal aún no está calibrado: hazlo en la pestaña Conducir.",
+                  "Cette pédale n'est pas encore calibrée : faites-le dans l'onglet Conduire."),
+    "curva_pedal_dica": (
+        "Arraste os pontos para fazer a sua própria curva: para a direita é o quanto você pisa; para cima, "
+        "o quanto vale. A linha laranja é o que o jogo recebe, já com os outros ajustes.",
+        "Drag the points to make your own curve: left to right is how far you press; bottom to top is what "
+        "it counts for. The orange line is what the game gets, with the other settings included.",
+        "Arrastra los puntos para hacer tu propia curva: hacia la derecha es cuánto pisas; hacia arriba, "
+        "cuánto vale. La línea naranja es lo que recibe el juego, con los demás ajustes incluidos.",
+        "Faites glisser les points pour créer votre courbe : vers la droite, votre appui ; vers le haut, sa "
+        "valeur. La ligne orange est ce que reçoit le jeu, avec les autres réglages."),
+    "pedal_marcha_dica": ("Com o câmbio manual ligado, o limite da marcha entra depois disto.",
+                          "With the manual gearbox on, the gear's limit is applied after this.",
+                          "Con el cambio manual activado, el límite de la marcha se aplica después de esto.",
+                          "Avec la boîte manuelle, la limite de la vitesse s'applique après ceci."),
+    "pedal_embreagem_dica": (
+        "O câmbio considera a embreagem pisada quando ela passa de 50%. Com mais força, basta pisar menos.",
+        "The gearbox counts the clutch as pressed above 50%. With more strength, a lighter press is enough.",
+        "El cambio considera el embrague pisado cuando pasa del 50%. Con más fuerza, basta pisar menos.",
+        "La boîte considère l'embrayage enfoncé au-delà de 50 %. Avec plus de force, un appui léger suffit."),
+    "pedal_comeco": ("Ignorar o começo do pedal", "Ignore the start of the pedal",
+                     "Ignorar el inicio del pedal", "Ignorer le début de la pédale"),
+    "pedal_comeco_dica": ("Suba se o carro acelera ou freia só com o pé encostado.",
+                          "Raise it if the car reacts when your foot is just resting on the pedal.",
+                          "Súbelo si el coche reacciona con el pie solo apoyado en el pedal.",
+                          "Augmentez si la voiture réagit quand le pied est juste posé sur la pédale."),
+    "pedal_minimo": ("Já começar em", "Start straight at", "Empezar directamente en",
+                     "Commencer directement à"),
+    "pedal_minimo_dica": ("O menor valor enviado ao jogo. Suba se ele ignora as pisadas leves.",
+                          "The smallest value sent to the game. Raise it if light presses are ignored.",
+                          "El menor valor que se envía al juego. Súbelo si ignora las pisadas suaves.",
+                          "La plus petite valeur envoyée au jeu. Augmentez s'il ignore les appuis légers."),
+    "pedal_maximo": ("Chegar no máximo a", "Never go above", "Llegar como máximo a", "Ne pas dépasser"),
+    "pedal_maximo_dica": ("Com o pedal no fundo. Baixe no freio se as rodas travam fácil.",
+                          "With the pedal fully pressed. Lower it on the brake if the wheels lock easily.",
+                          "Con el pedal a fondo. Bájalo en el freno si las ruedas se bloquean fácilmente.",
+                          "Pédale à fond. Baissez-le pour le frein si les roues se bloquent facilement."),
+    "pedal_normal": ("Voltar este pedal ao normal", "Reset this pedal", "Restablecer este pedal",
+                     "Réinitialiser cette pédale"),
+
+    # aba Força
+    "em_auto": ("automática", "automatic", "automática", "automatique"),
+    "forca_dica": (
+        "Estes ajustes substituem os de força do programa do volante. Ele só precisa continuar instalado, "
+        "porque o driver vem junto. Comece baixo e segure o volante.",
+        "These replace the force settings in the wheel's software. It only has to stay installed, because "
+        "the driver comes with it. Start low and hold the wheel.",
+        "Estos ajustes sustituyen a los de fuerza del programa del volante. Solo tiene que seguir "
+        "instalado, porque incluye el controlador. Empieza bajo y sujeta el volante.",
+        "Ces réglages remplacent ceux du logiciel du volant. Il doit juste rester installé, car il "
+        "contient le pilote. Commencez bas et tenez le volant."),
+    "forca_testar": ("Testar por 10 segundos", "Test for 10 seconds", "Probar 10 segundos",
+                     "Tester 10 secondes"),
+    "forca_geral": ("Força geral", "Overall force", "Fuerza general", "Force générale"),
+    "forca_geral_dica": ("Diminui todas as forças abaixo de uma vez.",
+                         "Scales down all the forces below at once.",
+                         "Reduce de una vez todas las fuerzas de abajo.",
+                         "Réduit d'un coup toutes les forces ci-dessous."),
+    "mola": ("Mola que puxa para o centro", "Spring that pulls to the center",
+             "Muelle que tira hacia el centro", "Ressort qui ramène au centre"),
+    "mola_dica": ("Faz o volante voltar sozinho para o meio.", "Makes the wheel return to the middle by itself.",
+                  "Hace que el volante vuelva solo al medio.", "Fait revenir le volant tout seul au milieu."),
+    "mola_firmeza": ("Firmeza da mola perto do centro", "Spring stiffness near the center",
+                     "Firmeza del muelle cerca del centro", "Fermeté du ressort près du centre"),
+    "mola_firmeza_dica": ("Quanto maior, menos você precisa virar para sentir a mola inteira.",
+                          "The higher it is, the less you need to turn to feel the full spring.",
+                          "Cuanto mayor, menos hay que girar para sentir todo el muelle.",
+                          "Plus c'est haut, moins il faut tourner pour sentir tout le ressort."),
+    "peso": ("Peso do volante", "Wheel weight", "Peso del volante", "Poids du volant"),
+    "peso_dica": ("Segura mais quanto mais rápido você vira.", "Resists more the faster you turn.",
+                  "Ofrece más resistencia cuanto más rápido giras.",
+                  "Résiste d'autant plus que vous tournez vite."),
+    "atrito": ("Atrito", "Friction", "Fricción", "Friction"),
+    "atrito_dica": ("Segura igual em qualquer velocidade, até devagar.",
+                    "Resists the same at any speed, even when turning slowly.",
+                    "Ofrece la misma resistencia a cualquier velocidad, incluso despacio.",
+                    "Résiste de la même façon à toute vitesse, même lentement."),
+    "vibracao": ("Vibração do jogo no volante", "Game vibration on the wheel",
+                 "Vibración del juego en el volante", "Vibration du jeu dans le volant"),
+    "vibracao_dica": ("Quando o jogo manda o controle vibrar, o volante treme.",
+                      "When the game makes the controller vibrate, the wheel shakes.",
+                      "Cuando el juego hace vibrar el mando, el volante tiembla.",
+                      "Quand le jeu fait vibrer la manette, le volant tremble."),
+    "forca_sempre": ("Manter as forças com o volante desligado no app",
+                     "Keep the forces while the wheel is off in the app",
+                     "Mantener las fuerzas con el volante desactivado en la app",
+                     "Garder les forces quand le volant est désactivé dans l'app"),
+    "forca_sempre_dica": (
+        "Para o volante não ficar solto a pé e nos menus. A vibração continua só ao dirigir. Desligue em "
+        "jogos que usam o volante direto.",
+        "So the wheel isn't loose on foot and in menus. Vibration still works only while driving. Turn it "
+        "off in games that use the wheel directly.",
+        "Para que el volante no quede suelto a pie y en los menús. La vibración sigue solo al conducir. "
+        "Desactívalo en juegos que usan el volante directamente.",
+        "Pour que le volant ne soit pas libre à pied et dans les menus. La vibration reste réservée à la "
+        "conduite. Désactivez-le dans les jeux qui utilisent le volant directement."),
+    "forca_nenhuma": ("Nenhuma força ligada", "No force turned on", "Ninguna fuerza activada",
+                      "Aucune force activée"),
+    "forca_parada": ("Esperando você ligar o volante no app", "Waiting for you to turn the wheel on in the app",
+                     "Esperando a que actives el volante en la app",
+                     "En attente : activez le volant dans l'app"),
     "forca_ok": ("O volante aceitou a força", "The wheel accepted the force",
                  "El volante aceptó la fuerza", "Le volant a accepté la force"),
+    "forca_parte": ("Este volante não aceita: {nomes}", "This wheel doesn't accept: {nomes}",
+                    "Este volante no acepta: {nomes}", "Ce volant n'accepte pas : {nomes}"),
     "forca_sem": ("Este volante não tem force feedback ou não aceita este efeito",
                   "This wheel has no force feedback or doesn't accept this effect",
                   "Este volante no tiene force feedback o no acepta este efecto",
@@ -452,13 +587,6 @@ TEXTOS = {
                      "Régulateur : touche"),
     "botao_piloto": ("Piloto automático: volante", "Cruise control: wheel", "Control de crucero: volante",
                      "Régulateur : volant"),
-    "vibracao": ("Vibração do jogo no volante", "Game vibration on the wheel",
-                 "Vibración del juego en el volante", "Vibration du jeu dans le volant"),
-    "vibracao_dica": (
-        "Quando o jogo manda o controle vibrar, o volante treme. Precisa de um volante com force feedback.",
-        "When the game makes the controller vibrate, the wheel shakes. Needs a wheel with force feedback.",
-        "Cuando el juego hace vibrar el mando, el volante tiembla. Necesita un volante con force feedback.",
-        "Quand le jeu fait vibrer la manette, le volant tremble. Nécessite un volant à retour de force."),
     "avisar_versao": ("Avisar quando sair uma versão nova", "Tell me when a new version is out",
                       "Avisarme cuando salga una versión nueva", "M'avertir quand une nouvelle version sort"),
     "avisar_versao_dica": ("Ao abrir, o app consulta a página dele no GitHub. Nada seu é enviado.",

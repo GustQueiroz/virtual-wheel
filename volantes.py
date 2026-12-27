@@ -10,7 +10,8 @@ G920 = "046D:C262"
 # O que muda de um volante para outro. Entra no preset, mas só vale no volante em que foi feito.
 DO_VOLANTE = ("botoes", "botao_alternar", "botao_cambio", "botao_piloto", "teclas", "graus_ghub")
 # O que o app guarda de cada volante, para trocar de um para outro sem perder nada.
-LEMBRAR = ("centro", "centro_ajuste", "folga", "pedais", "posicoes", "borboletas_botoes", *DO_VOLANTE)
+LEMBRAR = ("centro", "centro_ajuste", "folga", "giro_pelo_app", "pedais", "posicoes", "borboletas_botoes",
+           *DO_VOLANTE)
 
 # Ajuste de base dos presets de fábrica: o resto é igual a CONFIG_PADRAO.
 REALISTA = {

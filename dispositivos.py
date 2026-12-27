@@ -316,6 +316,8 @@ kernel32.CreateEventW.argtypes = [w.LPVOID, w.BOOL, w.BOOL, w.LPCWSTR]
 kernel32.WaitForSingleObject.argtypes = [w.HANDLE, w.DWORD]
 kernel32.GetOverlappedResult.argtypes = [w.HANDLE, w.LPVOID, w.LPVOID, w.BOOL]
 kernel32.CancelIoEx.argtypes = [w.HANDLE, w.LPVOID]
+kernel32.ReadFile.argtypes = [w.HANDLE, w.LPVOID, w.DWORD, w.LPVOID, w.LPVOID]
+kernel32.WriteFile.argtypes = [w.HANDLE, w.LPVOID, w.DWORD, w.LPVOID, w.LPVOID]
 user32.SendInput.argtypes = [w.UINT, w.LPVOID, ctypes.c_int]
 
 
@@ -332,22 +334,29 @@ def driver_instalado():
         return False
 
 
-def _caminho_vigem():
-    lista = setupapi.SetupDiGetClassDevsW(ctypes.byref(GUID_VIGEM), None, None, 0x12)
+def interfaces(guid):
+    """Caminhos dos aparelhos ligados que têm esta interface."""
+    lista = setupapi.SetupDiGetClassDevsW(ctypes.byref(guid), None, None, 0x12)
     if lista == _INVALIDO:
-        raise SemDriver
+        return
     try:
-        item = _Interface(tamanho=ctypes.sizeof(_Interface))
-        if not setupapi.SetupDiEnumDeviceInterfaces(lista, None, ctypes.byref(GUID_VIGEM), 0,
-                                                    ctypes.byref(item)):
-            raise SemDriver
-        detalhe = _Detalhe(tamanho=8 if ctypes.sizeof(ctypes.c_void_p) == 8 else 6)
-        if not setupapi.SetupDiGetDeviceInterfaceDetailW(
-                lista, ctypes.byref(item), ctypes.byref(detalhe), ctypes.sizeof(detalhe), None, None):
-            raise ctypes.WinError(ctypes.get_last_error())
-        return detalhe.caminho
+        item, n = _Interface(tamanho=ctypes.sizeof(_Interface)), 0
+        while setupapi.SetupDiEnumDeviceInterfaces(lista, None, ctypes.byref(guid), n, ctypes.byref(item)):
+            detalhe = _Detalhe(tamanho=8 if ctypes.sizeof(ctypes.c_void_p) == 8 else 6)
+            if not setupapi.SetupDiGetDeviceInterfaceDetailW(
+                    lista, ctypes.byref(item), ctypes.byref(detalhe), ctypes.sizeof(detalhe), None, None):
+                raise ctypes.WinError(ctypes.get_last_error())
+            yield detalhe.caminho
+            n += 1
     finally:
         setupapi.SetupDiDestroyDeviceInfoList(lista)
+
+
+def _caminho_vigem():
+    caminho = next(interfaces(GUID_VIGEM), None)
+    if caminho is None:
+        raise SemDriver
+    return caminho
 
 
 class ControleVirtual:

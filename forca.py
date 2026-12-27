@@ -1,15 +1,18 @@
-"""Força no volante de verdade: a vibração que o jogo manda e a mola que puxa para o centro.
+"""Força no volante de verdade: a vibração do jogo, a mola que puxa para o centro, o peso e o atrito.
 
 Usa o DirectInput, que fala com qualquer volante com force feedback. Ele exige uso exclusivo: enquanto o
 app segura o volante, a mola do programa do fabricante para. Por isso ele só é aberto quando precisa.
 """
 import ctypes
+import math
 import threading
 import time
 from ctypes import wintypes as w
 
 from dispositivos import _Guid
+from mapeamento import desvio_do_centro
 
+FORCAS = ("mola", "peso", "atrito", "vibracao")  # os efeitos, com o nome que têm nos ajustes
 MAXIMO = 10000  # escala de força do DirectInput
 _PERDEU = {-2147024866, -2147024884}  # 8007001E e 8007000C: outro programa tomou o volante
 
@@ -20,8 +23,8 @@ def _guid(a, b, c, final):
 
 _IID = _guid(0xBF798031, 0x483A, 0x4DA2, "AA995D64ED369700")
 _EIXO_X = _guid(0xA36D02E0, 0xC9F3, 0x11CF, "BFC7444553540000")
-_ONDA = _guid(0x13541C23, 0x8E33, 0x11D0, "9AD000A0C9A06E35")
-_MOLA = _guid(0x13541C27, 0x8E33, 0x11D0, "9AD000A0C9A06E35")
+_EFEITOS = {nome: _guid(0x13541C00 + n, 0x8E33, 0x11D0, "9AD000A0C9A06E35")
+            for nome, n in (("vibracao", 0x23), ("mola", 0x27), ("peso", 0x28), ("atrito", 0x2A))}
 
 
 class _Aparelho(ctypes.Structure):
@@ -49,7 +52,8 @@ class Onda(ctypes.Structure):
     _fields_ = [("forca", w.DWORD), ("desvio", w.LONG), ("fase", w.DWORD), ("periodo", w.DWORD)]
 
 
-class Mola(ctypes.Structure):
+class Reacao(ctypes.Structure):
+    """Força que depende do próprio volante: da posição, na mola, ou do movimento, no peso e no atrito."""
     _fields_ = [("centro", w.LONG), ("direita", w.LONG), ("esquerda", w.LONG),
                 ("limite_direita", w.DWORD), ("limite_esquerda", w.DWORD), ("folga", w.LONG)]
 
@@ -84,7 +88,7 @@ def _soltar(objeto):
 
 
 class SemForca(Exception):
-    """O volante não tem force feedback ou não aceita os efeitos que o app usa."""
+    """O volante não tem force feedback ou não aceita o efeito pedido."""
 
 
 class VolanteComForca:
@@ -142,7 +146,6 @@ class VolanteComForca:
 
     def aplicar(self, nome, dados):
         """Liga o efeito ou só atualiza a força, se ele já estiver ligado."""
-        guid = _ONDA if isinstance(dados, Onda) else _MOLA
         eixo, direcao = w.DWORD(0), w.LONG(1 if isinstance(dados, Onda) else 0)
         efeito = _Efeito(tamanho=ctypes.sizeof(_Efeito), flags=0x12, duracao=0xFFFFFFFF, ganho=MAXIMO,
                          gatilho=0xFFFFFFFF, eixos=1, lista_eixos=ctypes.pointer(eixo),
@@ -153,8 +156,8 @@ class VolanteComForca:
             return
         novo = ctypes.c_void_p()
         try:
-            _chamar(self._volante, 18, ctypes.pointer(guid), ctypes.pointer(efeito), ctypes.pointer(novo),
-                    None)
+            _chamar(self._volante, 18, ctypes.pointer(_EFEITOS[nome]), ctypes.pointer(efeito),
+                    ctypes.pointer(novo), None)
         except OSError as e:
             if e.errno in _PERDEU:
                 raise
@@ -195,23 +198,33 @@ def onda(motores, intensidade):
     return Onda(forca=round(forca * MAXIMO), periodo=50_000 if grande >= pequeno * 0.6 else 25_000)
 
 
-def mola(cfg):
+def mola(cfg, giro_real=None):
     """Mola que puxa para o centro escolhido pelo usuário."""
-    por_grau = MAXIMO / (cfg["graus_ghub"] / 2)
-    centro = (cfg["centro"] - 32767) / 32767 * MAXIMO + cfg["centro_ajuste"] * por_grau
-    forca = round(cfg["mola"] / 100 * MAXIMO)
-    dureza = min(MAXIMO, 2 * forca)  # chega na força pedida já na metade do giro
-    return Mola(centro=round(max(-MAXIMO, min(MAXIMO, centro))), direita=dureza, esquerda=dureza,
-                limite_direita=forca, limite_esquerda=forca, folga=round(cfg["centro_neutro"] * por_grau))
+    por_grau = MAXIMO / ((giro_real or cfg["graus_ghub"]) / 2)
+    centro = desvio_do_centro(cfg) * por_grau
+    # Sem firmeza escolhida, chega na força pedida já na metade do giro.
+    firmeza = cfg["mola_firmeza"] or min(100, 2 * cfg["mola"])
+    forca, dureza = (round(v * cfg["forca_geral"] / 100 * MAXIMO / 100) for v in (cfg["mola"], firmeza))
+    return Reacao(centro=round(max(-MAXIMO, min(MAXIMO, centro))), direita=dureza, esquerda=dureza,
+                  limite_direita=forca, limite_esquerda=forca, folga=round(cfg["centro_neutro"] * por_grau))
+
+
+def resistencia(intensidade):
+    """Peso ou atrito, de 0 a 100: nunca empurra, só segura."""
+    forca = round(intensidade / 100 * MAXIMO)
+    return Reacao(direita=forca, esquerda=forca, limite_direita=MAXIMO, limite_esquerda=MAXIMO)
 
 
 class Forca:
     """Thread que segue o motor: abre o volante quando há força para fazer e solta quando não há."""
     TENTAR = 3  # segundos entre uma tentativa e outra
+    TESTE, TREMOR = 10, 1.5  # segundos do teste da tela e da vibração no começo dele
 
     def __init__(self, motor, janela, abrir=VolanteComForca, relogio=time.monotonic):
         self.motor, self._janela, self._abrir, self._relogio = motor, janela, abrir, relogio
         self.estado = ""  # "", "forca_ok", "forca_sem" ou "forca_ocupado": chaves de idiomas.py
+        self.recusados = ()  # efeitos que este volante não aceitou, enquanto os outros funcionam
+        self._testou = -math.inf
         self._volante = None
         self._aparelho = ""
         self._ultimo = {}
@@ -236,27 +249,43 @@ class Forca:
     def _fechar(self):
         if self._volante:
             self._volante.fechar()
-        self._volante, self._ultimo = None, {}
+        self._volante, self._ultimo, self.recusados = None, {}, ()
+
+    def testar(self):
+        """Liga por alguns segundos as forças escolhidas, com ou sem jogo."""
+        self._testou = self._relogio()
+
+    def testando(self):
+        return self._relogio() - self._testou < self.TESTE
 
     def _querem(self):
         """{nome: efeito} que devem estar valendo agora."""
-        cfg, virtual, efeitos = self.motor.cfg, self.motor.virtual, {}
-        if cfg["mola"]:
-            efeitos["mola"] = mola(cfg)
-        if cfg["vibracao"]:
-            if virtual:
-                virtual.ouvir_vibracao()
-            efeitos["onda"] = onda(virtual.motores if virtual else (0, 0), cfg["vibracao"])
+        motor, cfg, virtual, efeitos = self.motor, self.motor.cfg, self.motor.virtual, {}
+        geral, teste = cfg["forca_geral"] / 100, self.testando()
+        if cfg["vibracao"] and virtual:
+            virtual.ouvir_vibracao()
+        # Antes do primeiro movimento não há leitura; aí só o teste, que foi pedido na tela, vale.
+        if not geral or not motor.leitura and not (teste and motor.volante.conectado):
+            return efeitos
+        if motor.dirigindo or cfg["forca_sempre"] or teste:
+            if cfg["mola"]:
+                efeitos["mola"] = mola(cfg, motor.giro_real)
+            for nome in ("peso", "atrito"):
+                if cfg[nome]:
+                    efeitos[nome] = resistencia(cfg[nome] * geral)
+        if cfg["vibracao"] and (motor.dirigindo or teste):
+            motores = (255, 0) if self._relogio() - self._testou < self.TREMOR \
+                else virtual.motores if virtual else (0, 0)
+            efeitos["vibracao"] = onda(motores, cfg["vibracao"] * geral)
         return efeitos
 
     def passo(self):
         querem = self._querem()
         aparelho = self.motor.volante.aparelho
-        if not querem or not self.motor.dirigindo or aparelho != self._aparelho:
+        if not querem or aparelho != self._aparelho:
             self._fechar()
-            if not querem or aparelho != self._aparelho:
-                self.estado, self._aparelho, self._proxima = "", aparelho, 0.0
-        if not querem or not self.motor.dirigindo:
+            self.estado, self._aparelho, self._proxima = "", aparelho, 0.0
+        if not querem:
             return
         try:
             if self._volante is None:
@@ -267,9 +296,15 @@ class Forca:
                 del self._ultimo[nome]
                 self._volante.parar(nome)
             for nome, dados in querem.items():
-                if self._ultimo.get(nome) != bytes(dados):
+                if nome in self.recusados or self._ultimo.get(nome) == bytes(dados):
+                    continue
+                try:
                     self._volante.aplicar(nome, dados)
                     self._ultimo[nome] = bytes(dados)
+                except SemForca:  # os outros efeitos continuam valendo
+                    self.recusados += (nome,)
+            if not self._ultimo:
+                raise SemForca
             self.estado = "forca_ok"
         except (SemForca, OSError) as e:
             self._fechar()

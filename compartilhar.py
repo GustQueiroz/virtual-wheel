@@ -3,7 +3,8 @@ import copy
 import json
 
 from dispositivos import TECLADO, TECLAS
-from mapeamento import BOTOES_XBOX, CONFIG_PADRAO, CURVAS, MAX_MARCHAS, MIN_MARCHAS, RETA
+from mapeamento import (BOTOES_XBOX, CONFIG_PADRAO, CURVAS, MAX_MARCHAS, MIN_MARCHAS, RESPOSTA,
+                        RESPOSTA_EMBREAGEM, RETA)
 from presets import CHAVES, gravar_json
 from versao import VERSAO
 from volantes import ESTRELA
@@ -49,6 +50,12 @@ def _curva(v):
         and pontos == sorted(pontos)
 
 
+def _resposta(v):
+    return isinstance(v, dict) and set(v) == set(CONFIG_PADRAO["resposta"]) and all(
+        isinstance(r, dict) and set(r) == set(faixas) and all(_numero(*faixas[k])(r[k]) for k in faixas)
+        for nome, r in v.items() for faixas in [RESPOSTA_EMBREAGEM if nome == "embreagem" else RESPOSTA])
+
+
 def _teclas(v):
     return isinstance(v, list) and len(v) == len(CONFIG_PADRAO["teclas"]) and all(
         isinstance(x, list) and len(x) == 2 and _botao(x[0])
@@ -67,8 +74,14 @@ REGRAS = {
     "sens_esquerda": _numero(50, 200),
     "sens_direita": _numero(50, 200),
     "centro_neutro": _numero(0, 10),
+    "forca_geral": _POR_CENTO,
     "mola": _POR_CENTO,
+    "mola_firmeza": _POR_CENTO,
+    "peso": _POR_CENTO,
+    "atrito": _POR_CENTO,
     "vibracao": _POR_CENTO,
+    "forca_sempre": _logico,
+    "resposta": _resposta,
     "embreagem_vira": lambda v: v == "" or isinstance(v, str) and v in BOTOES_XBOX,
     "botoes": _botoes,
     "botao_alternar": _botao,
