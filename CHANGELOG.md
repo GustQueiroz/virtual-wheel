@@ -3,6 +3,13 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). The app shows its version in the bottom right corner.
 
+## [1.5.0] - 2026-12-27
+
+### Added
+
+- Spring for when the wheel returns: light while you turn, strong when you let go and the wheel starts to come back.
+  How far it has to come back can be adjusted. It starts turned off.
+
 ## [1.4.0] - 2026-12-26
 
 Until you change the new options, the wheel responds exactly as in 1.3.0.

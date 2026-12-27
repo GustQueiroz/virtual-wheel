@@ -131,6 +131,7 @@ Toutes sont désactivées au départ. Tant que vous n'y touchez pas, le volant r
 | Pédales | Sensibilité | Courbes toutes prêtes, de la plus douce à la très sensible, ou faites glisser cinq points pour créer la vôtre |
 | Pédales | Début et limites | Ignore le début de la pédale, commence directement à une valeur ou n'en dépasse jamais une autre |
 | Force | Ressort | Ramène le volant au centre, avec sa propre force et sa propre fermeté |
+| Force | Ressort quand le volant revient | Léger pour tourner, fort pour revenir : le ressort devient plus fort quand vous lâchez et que le volant commence à revenir |
 | Force | Poids et friction | Rendent le volant plus lourd à tourner |
 | Force | Vibration du jeu dans le volant | Le volant tremble quand le jeu fait vibrer la manette |
 | Force | Garder les forces quand le volant est désactivé | Pour qu'il ne soit pas libre à pied et dans les menus |

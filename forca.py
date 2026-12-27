@@ -7,10 +7,11 @@ import ctypes
 import math
 import threading
 import time
+from collections import deque
 from ctypes import wintypes as w
 
 from dispositivos import _Guid
-from mapeamento import desvio_do_centro
+from mapeamento import desvio_do_centro, giro
 
 FORCAS = ("mola", "peso", "atrito", "vibracao")  # os efeitos, com o nome que têm nos ajustes
 MAXIMO = 10000  # escala de força do DirectInput
@@ -198,13 +199,14 @@ def onda(motores, intensidade):
     return Onda(forca=round(forca * MAXIMO), periodo=50_000 if grande >= pequeno * 0.6 else 25_000)
 
 
-def mola(cfg, giro_real=None):
-    """Mola que puxa para o centro escolhido pelo usuário."""
+def mola(cfg, giro_real=None, volta=0.0):
+    """Mola que puxa para o centro escolhido pelo usuário. volta: de 0 (na ida) a 1 (voltando)."""
     por_grau = MAXIMO / ((giro_real or cfg["graus_ghub"]) / 2)
     centro = desvio_do_centro(cfg) * por_grau
+    pedida = cfg["mola"] + max(0, cfg["mola_volta"] - cfg["mola"]) * volta
     # Sem firmeza escolhida, chega na força pedida já na metade do giro.
-    firmeza = cfg["mola_firmeza"] or min(100, 2 * cfg["mola"])
-    forca, dureza = (round(v * cfg["forca_geral"] / 100 * MAXIMO / 100) for v in (cfg["mola"], firmeza))
+    firmeza = cfg["mola_firmeza"] or min(100, 2 * pedida)
+    forca, dureza = (round(v * cfg["forca_geral"] / 100 * MAXIMO / 100) for v in (pedida, firmeza))
     return Reacao(centro=round(max(-MAXIMO, min(MAXIMO, centro))), direita=dureza, esquerda=dureza,
                   limite_direita=forca, limite_esquerda=forca, folga=round(cfg["centro_neutro"] * por_grau))
 
@@ -215,12 +217,91 @@ def resistencia(intensidade):
     return Reacao(direita=forca, esquerda=forca, limite_direita=MAXIMO, limite_esquerda=MAXIMO)
 
 
+class Volta:
+    """Percebe, só pelo movimento, quando o volante está voltando para o centro.
+
+    O cuidado é com o embalo: ele leva o volante um pouco para o outro lado. Se a mola já enfraquecesse ali,
+    cada passada iria mais longe que a anterior e o volante balançaria sozinho. Por isso, depois do centro,
+    ela só enfraquece onde ou quando o movimento não tem como ser só embalo: é a mão que está virando.
+    """
+    SUBIR, DESCER = 0.08, 0.05  # segundos para a mola ficar forte e para ficar fraca de novo
+    PARADO = 0.25    # segundos sem voltar mais nada: a mão segurou, ou já chegou
+    ESQUECER = 0.5   # segundos para esquecer até onde a mão foi; ceder devagar não é soltar
+    RAPIDO = 600     # graus por segundo; daí em diante a mola alivia, para o volante não disparar
+    EMBALO = 15      # graus depois do centro que sempre podem ser só embalo
+    BALANCO = 1.6, 4  # segundos para três passadas pelo centro serem um balanço: devagar e depressa
+    DEPRESSA = 400   # graus por segundo
+
+    def __init__(self):
+        self.voltando = False
+        self.quanto = 0.0                  # de 0 (mola da ida) a 1 (mola da volta)
+        self._lado, self._pico = 0, 0.0    # na ida: para que lado e até onde a mão foi
+        self._ultimas = deque(maxlen=4)    # (instante, graus)
+        self._passadas = deque(maxlen=3)   # instantes em que cruzou o centro
+        self._balanco = 0                  # qual dos tempos de BALANCO vale
+
+    def _comecar(self, distancia, agora):
+        self.voltando, self._de, self._perto, self._quando = True, distancia, distancia, agora
+        self._descida = []                 # (distância, velocidade) até o centro
+
+    def _segue(self, graus, velocidade, agora, limiar):
+        """Quanto a mola da volta ainda vale, de 0 a 1. Com 0, a volta acabou."""
+        distancia = graus * self._lado  # negativa depois do centro
+        if distancia < self._perto - 0.3:
+            self._perto, self._quando = distancia, agora
+        if agora - self._quando > self.PARADO:
+            return 0
+        if distancia >= 0:
+            self._descida.append((distancia, velocidade))
+            return distancia <= self._perto + limiar
+        if distancia > self._perto + 0.5:  # o embalo acabou e ele está voltando pelo outro lado
+            self._lado = -self._lado
+            self._comecar(-distancia, agora)
+            return 1
+        # No embalo, ele nunca passa por um ponto mais rápido do que passou pelo ponto igual do outro lado.
+        antes = max((v for d, v in self._descida if d >= -distancia - 10), default=0)
+        if velocidade > 1.1 * antes + 10:
+            return 0
+        if len(self._passadas) == 3 and agora - self._passadas[0] < self._balanco:
+            return 1
+        inicio, fim = max(self.EMBALO, self._de / 2), max(self.EMBALO, self._de)
+        return 1 if -distancia <= inicio else max(0, (fim + distancia) / (fim - inicio)) if fim > inicio else 0
+
+    def atualizar(self, graus, agora, limiar):
+        """graus a partir do centro da mola -> self.quanto. limiar: quantos graus voltar já é soltar."""
+        antes, graus_antes = self._ultimas[-1] if self._ultimas else (agora, graus)
+        if self._ultimas and agora <= antes:
+            return self.quanto
+        self._ultimas.append((agora, graus))
+        inicio, graus_inicio = self._ultimas[0]
+        velocidade = abs(graus - graus_inicio) / (agora - inicio) if agora > inicio else 0
+        passou, distancia, lado = agora - antes, abs(graus), -1 if graus < 0 else 1
+        if (graus_antes < 0) != (graus < 0):
+            self._passadas.append(agora)
+            self._balanco = self.BALANCO[velocidade > self.DEPRESSA]
+        if not self.voltando:
+            if lado != self._lado:
+                self._lado, self._pico = lado, distancia
+            self._pico = max(distancia, self._pico + (distancia - self._pico) * min(1, passou / self.ESQUECER))
+            if self._pico - distancia >= limiar:
+                self._comecar(distancia, agora)
+        alvo = 0
+        if self.voltando:
+            alvo = self._segue(graus, velocidade, agora, limiar)
+            if not alvo:
+                self.voltando, self._lado, self._pico = False, lado, distancia
+            alvo = min(alvo, max(0, 2 - velocidade / self.RAPIDO))
+        passo = passou / (self.SUBIR if alvo > self.quanto else self.DESCER)
+        self.quanto += max(-passo, min(passo, alvo - self.quanto))
+        return self.quanto
+
+
 class Forca:
     """Thread que segue o motor: abre o volante quando há força para fazer e solta quando não há."""
     TENTAR = 3  # segundos entre uma tentativa e outra
     TESTE, TREMOR = 10, 1.5  # segundos do teste da tela e da vibração no começo dele
 
-    def __init__(self, motor, janela, abrir=VolanteComForca, relogio=time.monotonic):
+    def __init__(self, motor, janela, abrir=VolanteComForca, relogio=time.perf_counter):
         self.motor, self._janela, self._abrir, self._relogio = motor, janela, abrir, relogio
         self.estado = ""  # "", "forca_ok", "forca_sem" ou "forca_ocupado": chaves de idiomas.py
         self.recusados = ()  # efeitos que este volante não aceitou, enquanto os outros funcionam
@@ -228,6 +309,7 @@ class Forca:
         self._volante = None
         self._aparelho = ""
         self._ultimo = {}
+        self._volta = Volta()
         self._proxima = 0.0
         self._parar = threading.Event()
         self._thread = threading.Thread(target=self._laco, daemon=True)
@@ -243,7 +325,8 @@ class Forca:
     def _laco(self):
         while not self._parar.is_set():
             self.passo()
-            time.sleep(0.015 if self._volante else 0.1)
+            # A mola que muda na volta tem que reagir na hora em que o volante é solto.
+            time.sleep(0.1 if not self._volante else 0.007 if self.motor.cfg["mola_volta"] else 0.015)
         self._fechar()
 
     def _fechar(self):
@@ -258,6 +341,15 @@ class Forca:
     def testando(self):
         return self._relogio() - self._testou < self.TESTE
 
+    def _voltando(self):
+        """Quanto usar da mola da volta agora, em passos de 20%: o volante não precisa de mais pedidos."""
+        cfg, leitura = self.motor.cfg, self.motor.leitura
+        if cfg["mola_volta"] <= cfg["mola"] or not leitura:
+            self._volta = Volta()
+            return 0
+        graus = giro(leitura.eixos["x"], cfg) - cfg["centro_ajuste"]
+        return round(self._volta.atualizar(graus, self._relogio(), cfg["mola_volta_graus"]) * 5) / 5
+
     def _querem(self):
         """{nome: efeito} que devem estar valendo agora."""
         motor, cfg, virtual, efeitos = self.motor, self.motor.cfg, self.motor.virtual, {}
@@ -268,8 +360,8 @@ class Forca:
         if not geral or not motor.leitura and not (teste and motor.volante.conectado):
             return efeitos
         if motor.dirigindo or cfg["forca_sempre"] or teste:
-            if cfg["mola"]:
-                efeitos["mola"] = mola(cfg, motor.giro_real)
+            if cfg["mola"] or cfg["mola_volta"]:
+                efeitos["mola"] = mola(cfg, motor.giro_real, self._voltando())
             for nome in ("peso", "atrito"):
                 if cfg[nome]:
                     efeitos[nome] = resistencia(cfg[nome] * geral)

@@ -129,6 +129,7 @@ Todos começam desligados. Enquanto você não mexer neles, o volante responde c
 | Pedais | Sensibilidade | Curvas prontas, da mais suave à muito sensível, ou arraste cinco pontos para fazer a sua |
 | Pedais | Começo e limites | Ignora o começo do pedal, já começa em um valor ou nunca passa de outro |
 | Força | Mola | Puxa o volante de volta para o centro, com força e firmeza próprias |
+| Força | Mola quando o volante volta | Leve para puxar, forte para voltar: a mola fica mais forte quando você solta e o volante começa a voltar |
 | Força | Peso e atrito | Deixam o volante mais pesado de girar |
 | Força | Vibração do jogo no volante | O volante treme quando o jogo vibra o controle |
 | Força | Manter as forças com o volante desligado | Para ele não ficar solto a pé e nos menus |

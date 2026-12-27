@@ -488,7 +488,7 @@ class App(Abas, tk.Tk):
         elif estado:
             texto, cor = self.t(estado), VERDE if estado == "forca_ok" else VERMELHO
         else:
-            alguma = cfg["forca_geral"] and any(cfg[nome] for nome in FORCAS)
+            alguma = cfg["forca_geral"] and any(cfg[nome] for nome in (*FORCAS, "mola_volta"))
             texto, cor = self.t("forca_parada" if alguma else "forca_nenhuma"), CINZA
         self._por(self.l_forca, text=texto, fg=cor)
         estado = self.giro.estado

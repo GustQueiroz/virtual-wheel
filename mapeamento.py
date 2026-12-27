@@ -40,6 +40,8 @@ CONFIG_PADRAO = {
     "forca_geral": 100,       # % de todas as forças abaixo
     "mola": 0,                # % da força que puxa o volante para o centro
     "mola_firmeza": 0,        # % do quanto ela cresce a cada grau; 0 = conforme a força
+    "mola_volta": 0,          # % da força da mola enquanto o volante volta; só vale se for maior que a mola
+    "mola_volta_graus": 3,    # quantos graus ele tem que voltar para isso valer
     "peso": 0,                # % de resistência, que cresce com a velocidade do giro
     "atrito": 0,              # % de resistência, igual em qualquer velocidade
     "vibracao": 0,            # % da vibração do jogo que vai para o volante

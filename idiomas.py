@@ -475,6 +475,28 @@ TEXTOS = {
              "Muelle que tira hacia el centro", "Ressort qui ramène au centre"),
     "mola_dica": ("Faz o volante voltar sozinho para o meio.", "Makes the wheel return to the middle by itself.",
                   "Hace que el volante vuelva solo al medio.", "Fait revenir le volant tout seul au milieu."),
+    "mola_volta": ("Mola quando o volante volta", "Spring when the wheel returns",
+                   "Muelle cuando el volante vuelve", "Ressort quand le volant revient"),
+    "mola_volta_dica": (
+        "Leve para puxar, forte para voltar: quando você solta e o volante começa a voltar, a mola passa "
+        "a ter esta força. Só vale se for maior que a mola de cima. Se o volante balançar sozinho, "
+        "diminua esta força ou suba o peso do volante.",
+        "Light to turn, strong to return: when you let go and the wheel starts to come back, the spring "
+        "switches to this strength. It only works if it is higher than the spring above. If the wheel "
+        "swings by itself, lower it or raise the wheel weight.",
+        "Suave al girar, fuerte al volver: cuando sueltas y el volante empieza a volver, el muelle pasa a"
+        " tener esta fuerza. Solo funciona si es mayor que el muelle de arriba. Si el volante oscila "
+        "solo, bájala o sube el peso del volante.",
+        "Léger pour tourner, fort pour revenir : quand vous lâchez et que le volant commence à revenir, "
+        "le ressort passe à cette force. Ne marche que si elle dépasse celle du ressort ci-dessus. Si le "
+        "volant oscille tout seul, baissez-la ou augmentez le poids du volant."),
+    "mola_volta_graus": ("Quanto voltar para a mola ficar forte", "Return needed for the strong spring",
+                         "Cuánto volver para el muelle fuerte", "Retour nécessaire pour le ressort fort"),
+    "mola_volta_graus_dica": (
+        "Quanto menor, mais cedo ela reage. Aumente se ela ficar forte sem você soltar.",
+        "The lower it is, the sooner it reacts. Raise it if the spring gets strong before you let go.",
+        "Cuanto menor, antes reacciona. Auméntalo si el muelle se pone fuerte sin que sueltes.",
+        "Plus c'est bas, plus il réagit tôt. Augmentez si le ressort devient fort sans que vous lâchiez."),
     "mola_firmeza": ("Firmeza da mola perto do centro", "Spring stiffness near the center",
                      "Firmeza del muelle cerca del centro", "Fermeté du ressort près du centre"),
     "mola_firmeza_dica": ("Quanto maior, menos você precisa virar para sentir a mola inteira.",

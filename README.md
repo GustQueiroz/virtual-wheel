@@ -129,6 +129,7 @@ All of these start turned off. Until you change them, the wheel responds exactly
 | Pedals | Sensitivity | Ready-made curves from softer to very sensitive, or drag five points to make your own |
 | Pedals | Start and limits | Ignores the start of the pedal, starts straight at a value, or never goes above another |
 | Force | Spring | Pulls the wheel back to the center, with its own strength and stiffness |
+| Force | Spring when the wheel returns | Light to turn, strong to return: the spring gets stronger when you let go and the wheel starts to come back |
 | Force | Wheel weight and friction | Make the wheel heavier to turn |
 | Force | Game vibration on the wheel | The wheel shakes when the game vibrates the controller |
 | Force | Keep the forces while the wheel is off | So the wheel isn't loose on foot and in menus |

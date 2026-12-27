@@ -305,6 +305,8 @@ class Abas:
         self.l_forca.pack(side="left", padx=(12, 0))
         self._ajuste(f, "forca_geral", 0, 100, 5, "{:.0f}%", zero="em_zero")
         self._ajuste(f, "mola", 0, 100, 5, "{:.0f}%", zero="em_zero")
+        self._ajuste(f, "mola_volta", 0, 100, 5, "{:.0f}%", zero="em_zero")
+        self._ajuste(f, "mola_volta_graus", 1, 15, 1, "{:.0f}°")
         self._ajuste(f, "mola_firmeza", 0, 100, 5, "{:.0f}%", zero="em_auto")
         self._ajuste(f, "peso", 0, 100, 5, "{:.0f}%", zero="em_zero")
         self._ajuste(f, "atrito", 0, 100, 5, "{:.0f}%", zero="em_zero")

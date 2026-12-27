@@ -129,6 +129,7 @@ Todas empiezan desactivadas. Mientras no las toques, el volante responde como si
 | Pedales | Sensibilidad | Curvas listas, de la más suave a la muy sensible, o arrastra cinco puntos para hacer la tuya |
 | Pedales | Inicio y límites | Ignora el inicio del pedal, empieza directamente en un valor o nunca pasa de otro |
 | Fuerza | Muelle | Devuelve el volante al centro, con su propia fuerza y firmeza |
+| Fuerza | Muelle cuando el volante vuelve | Suave al girar, fuerte al volver: el muelle se vuelve más fuerte cuando sueltas y el volante empieza a volver |
 | Fuerza | Peso y fricción | Hacen que cueste más girar el volante |
 | Fuerza | Vibración del juego en el volante | El volante tiembla cuando el juego hace vibrar el mando |
 | Fuerza | Mantener las fuerzas con el volante desactivado | Para que no quede suelto a pie y en los menús |

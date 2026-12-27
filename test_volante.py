@@ -1,6 +1,7 @@
 import copy
 import ctypes
 import json
+import math
 import random
 import re
 import tempfile
@@ -860,6 +861,76 @@ class ForcaFalsa:
         self.registro.append(("fechar",))
 
 
+class MolaDaVolta(unittest.TestCase):
+    """A mola que é leve na ida e forte na volta, com um volante simulado."""
+    PASSO = 0.007
+
+    def _guiar(self, graus, segundos, limiar=3):
+        """Mão levando o volante por graus(t) -> [(graus, quanto)]."""
+        volta = forca.Volta()
+        return [(graus(t), volta.atualizar(graus(t), t, limiar))
+                for t in (i * self.PASSO for i in range(1, round(segundos / self.PASSO)))]
+
+    def _soltar(self, de, atrito=0.08, segundos=4, **ajustes):
+        """Solta o volante parado em "de" graus -> (segundos até o centro, quanto passou, onde parou)."""
+        cfg, volta = config(**ajustes), forca.Volta()
+        graus, velocidade, fim, passou, h = de, 0.0, 0, 0.0, 0.001
+        for i in range(round(segundos / h)):
+            if i % 7 == 0:
+                quanto = volta.atualizar(graus, (i + 1) * h, cfg["mola_volta_graus"])
+                mola = forca.mola(cfg, None, quanto)
+            torque = -math.copysign(min(mola.limite_direita, mola.direita * abs(graus) / 150), graus) * 2.2e-4
+            segura = math.copysign(atrito, velocidade or torque)
+            if velocidade or abs(torque) > atrito:
+                nova = velocidade + math.degrees((torque - segura - 0.1 * math.radians(velocidade)) / 0.035) * h
+                velocidade = 0.0 if velocidade * nova < 0 else nova
+            graus += velocidade * h
+            passou = max(passou, -graus)
+            fim = i * h if abs(graus) > 10 else fim
+        return fim, passou, graus
+
+    def test_volta_como_a_mola_forte_e_puxa_como_a_fraca(self):
+        for de in (45, 90, 200):
+            fraca, forte = self._soltar(de, mola=10), self._soltar(de, mola=70)
+            muda = self._soltar(de, mola=10, mola_volta=70)
+            self.assertLess(muda[0], forte[0] + 0.45)  # o tempo de perceber que soltou
+            self.assertLess(muda[0], fraca[0] * 0.75)
+            self.assertLessEqual(muda[1], forte[1] + 1)  # não passa mais do centro por causa disso
+        self.assertTrue(all(q == 0 for _, q in self._guiar(lambda t: min(90, 120 * t), 3)))
+
+    def test_mao_tremendo_ou_cedendo_devagar_nao_e_soltar(self):
+        self.assertTrue(all(q == 0 for _, q in self._guiar(lambda t: 60 + math.sin(25 * t), 3)))
+        self.assertTrue(all(q == 0 for _, q in self._guiar(lambda t: 90 - 4 * t, 5)))
+        treme = lambda t: 60 + 3 * math.sin(25 * t)
+        self.assertTrue(any(q for _, q in self._guiar(treme, 3)))
+        self.assertTrue(all(q == 0 for _, q in self._guiar(treme, 3, limiar=8)))
+
+    def test_segurar_ou_puxar_de_novo_deixa_a_mola_leve(self):
+        segura = self._guiar(lambda t: max(50, 90 - 200 * t), 1)
+        self.assertEqual((max(q for _, q in segura), segura[-1][1]), (1, 0))
+        puxa = self._guiar(lambda t: 50 + 200 * abs(t - 0.2), 0.4)
+        self.assertEqual((max(q for _, q in puxa), puxa[-1][1]), (1, 0))
+
+    def test_curva_para_o_outro_lado_vai_ficando_leve(self):
+        ultimo = {}
+        for graus, quanto in self._guiar(lambda t: 90 - 150 * t, 1.4):
+            ultimo[round(graus / 10) * 10] = quanto
+        self.assertEqual((ultimo[30], ultimo[-10], ultimo[-100]), (1, 1, 0))
+        # Mais rápido do que veio, só pode ser a mão.
+        empurra = self._guiar(lambda t: 60 - 100 * t if t < 0.6 else -300 * (t - 0.6), 0.75)
+        self.assertEqual((empurra[80][1], empurra[-1][1]), (1, 0))
+
+    def test_volante_balancando_sozinho_continua_com_a_mola_forte(self):
+        balanco = self._guiar(lambda t: 80 * math.cos(9 * t), 3)
+        self.assertGreater(min(q for _, q in balanco[-150:]), 0.5)
+        self.assertLess(self._soltar(120, atrito=0.02, segundos=8, mola=10, mola_volta=70)[2], 15)
+
+    def test_relogio_parado_ou_volante_sumido_nao_atrapalha(self):
+        volta = forca.Volta()
+        for instante in (1, 1, 0.5, 60):
+            self.assertEqual(volta.atualizar(80, instante, 3), 0)
+
+
 class ForcaNoVolante(unittest.TestCase):
     def setUp(self):
         self.agora, self.erro, self.registro = 100.0, None, []
@@ -949,7 +1020,30 @@ class ForcaNoVolante(unittest.TestCase):
         self.m.volante.conectado = False
         self.assertEqual(self._passo(), [("fechar",)])
 
+    def test_mola_fica_forte_so_enquanto_o_volante_volta(self):
+        def forcas(graus, vezes=30):
+            registro = []
+            for _ in range(vezes):
+                self.agora += 0.007
+                self._x = max(graus, self._x - 4) if graus < self._x else min(graus, self._x + 4)
+                self.m.leitura = Leitura(eixos(x=round(32767 + self._x * 32767 / 450)))
+                registro += [v for _, v in self._passo()]
+            return registro
+
+        self._x = 0
+        self.m.cfg.update(mola=10, mola_volta=60)
+        self.assertEqual(forcas(100), [1000])
+        self.assertEqual(forcas(40, 15), [2000, 3000, 4000, 5000, 6000])
+        self.assertEqual(forcas(40, 60)[-1], 1000)  # a mão segurou
+        self.m.cfg.update(mola=70)  # a da volta só vale se for maior
+        self.assertEqual((forcas(100), forcas(40)), ([7000], []))
+        self.m.cfg.update(mola=0, mola_volta=50, forca_geral=50)
+        self.assertEqual(forcas(100)[-1], 0)
+        self.assertEqual(max(forcas(40, 15)), 2500)
+
     def test_firmeza_e_giro_real_da_mola(self):
+        volta = [forca.mola(config(mola=10, mola_volta=60, mola_firmeza=f), None, 1) for f in (0, 80)]
+        self.assertEqual([(m.direita, m.limite_direita) for m in volta], [(10000, 6000), (8000, 6000)])
         mola = forca.mola(config(mola=30))
         self.assertEqual((mola.direita, mola.limite_direita), (6000, 3000))
         mola = forca.mola(config(mola=30, mola_firmeza=100, forca_geral=50, centro_ajuste=18), 360)
@@ -1322,7 +1416,7 @@ class Compartilhar(unittest.TestCase):
                                respostas(embreagem={"forca": 50}), respostas(embreagem={"maximo": 10}),
                                respostas(freio={"minimo": None})],
                      forca_geral=[-5], peso=[101], atrito=["1"], mola_firmeza=[200], forca_sempre=[1],
-                     mola=[-1, 101], vibracao=[1000], freio_de_mao=["", "ZZ", None], tempo_troca=[9],
+                     mola=[-1, 101], mola_volta=[-5, 101], mola_volta_graus=[0, 16, "3"], vibracao=[1000], freio_de_mao=["", "ZZ", None], tempo_troca=[9],
                      sens_esquerda=[0], centro_neutro=[45], suavizacao=[-5, 1e9], tecla_piloto=["W"])
         for chave, valores in ruins.items():
             for valor in valores:
@@ -1399,7 +1493,8 @@ class Publicacao(unittest.TestCase):
 
     def test_tudo_que_e_novo_comeca_desligado(self):
         for chave in ("auto_ligar", "borboletas", "piloto", "teclado", "embreagem_progressiva", "vibracao",
-                      "mola", "peso", "atrito", "forca_sempre", "giro_pelo_app", "suavizacao", "folga", "centro_ajuste", "centro_neutro", "tempo_troca"):
+                      "mola", "mola_volta", "peso", "atrito", "forca_sempre", "giro_pelo_app", "suavizacao",
+                      "folga", "centro_ajuste", "centro_neutro", "tempo_troca"):
             self.assertFalse(CONFIG_PADRAO[chave], chave)
         self.assertFalse(any(c["ligada"] for c in CONFIG_PADRAO["curvas"].values()))
         self.assertEqual(CONFIG_PADRAO["forca_geral"], 100)
