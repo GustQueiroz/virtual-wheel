@@ -3,6 +3,12 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). The app shows its version in the bottom right corner.
 
+## [1.5.1] - 2026-12-27
+
+### Changed
+
+- The return needed for the strong spring now goes up to 60 degrees, instead of 15.
+
 ## [1.5.0] - 2026-12-27
 
 ### Added

@@ -911,6 +911,18 @@ class MolaDaVolta(unittest.TestCase):
         puxa = self._guiar(lambda t: 50 + 200 * abs(t - 0.2), 0.4)
         self.assertEqual((max(q for _, q in puxa), puxa[-1][1]), (1, 0))
 
+    def test_limiar_grande_espera_a_volta_e_nao_atrasa_a_mola_leve(self):
+        for limiar in (15, 30, 60):
+            for rapidez in (60, 150, 300):
+                solta = self._guiar(lambda t: max(0, 200 - rapidez * t), 200 / rapidez, limiar)
+                voltou = next(200 - graus for graus, quanto in solta if quanto)
+                self.assertGreaterEqual(voltou, limiar)
+                self.assertLess(voltou, limiar * 1.6)
+            puxa = self._guiar(lambda t: 200 - 250 * t if t < 0.5 else 75 + 150 * (t - 0.5), 1, limiar)
+            self.assertEqual(max(q for _, q in puxa), 1)
+            self.assertLess(next(g for g, q in puxa[75:] if not q), 105)
+        self.assertTrue(all(q == 0 for _, q in self._guiar(lambda t: max(0, 45 - 250 * t), 1, limiar=60)))
+
     def test_curva_para_o_outro_lado_vai_ficando_leve(self):
         ultimo = {}
         for graus, quanto in self._guiar(lambda t: 90 - 150 * t, 1.4):
@@ -1416,7 +1428,7 @@ class Compartilhar(unittest.TestCase):
                                respostas(embreagem={"forca": 50}), respostas(embreagem={"maximo": 10}),
                                respostas(freio={"minimo": None})],
                      forca_geral=[-5], peso=[101], atrito=["1"], mola_firmeza=[200], forca_sempre=[1],
-                     mola=[-1, 101], mola_volta=[-5, 101], mola_volta_graus=[0, 16, "3"], vibracao=[1000], freio_de_mao=["", "ZZ", None], tempo_troca=[9],
+                     mola=[-1, 101], mola_volta=[-5, 101], mola_volta_graus=[0, 61, "3"], vibracao=[1000], freio_de_mao=["", "ZZ", None], tempo_troca=[9],
                      sens_esquerda=[0], centro_neutro=[45], suavizacao=[-5, 1e9], tecla_piloto=["W"])
         for chave, valores in ruins.items():
             for valor in valores:

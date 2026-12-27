@@ -78,7 +78,7 @@ REGRAS = {
     "mola": _POR_CENTO,
     "mola_firmeza": _POR_CENTO,
     "mola_volta": _POR_CENTO,
-    "mola_volta_graus": _numero(1, 15),
+    "mola_volta_graus": _numero(1, 60),
     "peso": _POR_CENTO,
     "atrito": _POR_CENTO,
     "vibracao": _POR_CENTO,

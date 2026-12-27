@@ -227,6 +227,7 @@ class Volta:
     SUBIR, DESCER = 0.08, 0.05  # segundos para a mola ficar forte e para ficar fraca de novo
     PARADO = 0.25    # segundos sem voltar mais nada: a mão segurou, ou já chegou
     ESQUECER = 0.5   # segundos para esquecer até onde a mão foi; ceder devagar não é soltar
+    PUXOU = 15       # graus: um limiar maior que isso não pode atrasar a mola leve quando a mão puxa de novo
     RAPIDO = 600     # graus por segundo; daí em diante a mola alivia, para o volante não disparar
     EMBALO = 15      # graus depois do centro que sempre podem ser só embalo
     BALANCO = 1.6, 4  # segundos para três passadas pelo centro serem um balanço: devagar e depressa
@@ -253,7 +254,7 @@ class Volta:
             return 0
         if distancia >= 0:
             self._descida.append((distancia, velocidade))
-            return distancia <= self._perto + limiar
+            return distancia <= self._perto + min(limiar, self.PUXOU)
         if distancia > self._perto + 0.5:  # o embalo acabou e ele está voltando pelo outro lado
             self._lado = -self._lado
             self._comecar(-distancia, agora)
@@ -282,7 +283,9 @@ class Volta:
         if not self.voltando:
             if lado != self._lado:
                 self._lado, self._pico = lado, distancia
-            self._pico = max(distancia, self._pico + (distancia - self._pico) * min(1, passou / self.ESQUECER))
+            # Com um limiar grande a volta leva mais tempo, e a lembrança tem que durar até o fim dela.
+            esquecer = self.ESQUECER * max(1, limiar / self.PUXOU)
+            self._pico = max(distancia, self._pico + (distancia - self._pico) * min(1, passou / esquecer))
             if self._pico - distancia >= limiar:
                 self._comecar(distancia, agora)
         alvo = 0

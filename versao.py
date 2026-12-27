@@ -1,3 +1,3 @@
 """Versão do app (https://semver.org). Ao mudar aqui, atualize também o CHANGELOG.md."""
 
-VERSAO = "1.5.0"
+VERSAO = "1.5.1"

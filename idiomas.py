@@ -493,10 +493,14 @@ TEXTOS = {
     "mola_volta_graus": ("Quanto voltar para a mola ficar forte", "Return needed for the strong spring",
                          "Cuánto volver para el muelle fuerte", "Retour nécessaire pour le ressort fort"),
     "mola_volta_graus_dica": (
-        "Quanto menor, mais cedo ela reage. Aumente se ela ficar forte sem você soltar.",
-        "The lower it is, the sooner it reacts. Raise it if the spring gets strong before you let go.",
-        "Cuanto menor, antes reacciona. Auméntalo si el muelle se pone fuerte sin que sueltes.",
-        "Plus c'est bas, plus il réagit tôt. Augmentez si le ressort devient fort sans que vous lâchiez."),
+        "Quanto menor, mais cedo ela reage. Aumente se ela ficar forte sem você soltar. Em curvas menores "
+        "que isso, ela não fica forte.",
+        "The lower it is, the sooner it reacts. Raise it if the spring gets strong before you let go. In "
+        "turns smaller than this, it doesn't get strong.",
+        "Cuanto menor, antes reacciona. Auméntalo si el muelle se pone fuerte sin que sueltes. En curvas "
+        "menores que esto, no se pone fuerte.",
+        "Plus c'est bas, plus il réagit tôt. Augmentez si le ressort devient fort sans que vous lâchiez. "
+        "Dans les virages plus petits, il ne devient pas fort."),
     "mola_firmeza": ("Firmeza da mola perto do centro", "Spring stiffness near the center",
                      "Firmeza del muelle cerca del centro", "Fermeté du ressort près du centre"),
     "mola_firmeza_dica": ("Quanto maior, menos você precisa virar para sentir a mola inteira.",
